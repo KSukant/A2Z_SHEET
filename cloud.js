@@ -40,7 +40,7 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // Puts a copy in one fixed layout, so that equal progress is always equal text.
 // Broken values are dropped. Fields from a newer version of the site are kept.
 function arrangeState(raw) {
-  const { completedStriver, completedCustom, revise, cppWatched, config, ...newerFields } = raw;
+  const { completedStriver, completedCustom, revise, cppWatched, javaWatched, config, ...newerFields } = raw;
   const list = value => (Array.isArray(value) ? value : []);
   const ids = value => [...new Set(value.filter(Number.isInteger))].sort((a, b) => a - b);
   const texts = value => list(value).filter(text => typeof text === 'string');
@@ -71,6 +71,7 @@ function arrangeState(raw) {
       doneToday: { day: Number(done.day) || 0, STRIVER: Number(done.STRIVER) || 0, CUSTOM: Number(done.CUSTOM) || 0 }
     },
     cppWatched: [...new Set(texts(cppWatched))].sort(),
+    javaWatched: [...new Set(texts(javaWatched))].sort(),
     config: {
       startDay: cleanDayNumbers([cfg.startDay])[0] || 1,
       zeroProblemDays: cleanDayNumbers(cfg.zeroProblemDays),
@@ -101,6 +102,7 @@ function storedState() {
     completedCustom: read(STORAGE_KEYS.COMPLETED_CUSTOM),
     revise: read(REVISE_KEY),
     cppWatched: read('cpp_revision_done_v1'),
+    javaWatched: read('java_revision_done_v1'),
     config: configToSave(normalizeConfig(read(STORAGE_KEYS.CONFIG) || read(STORAGE_KEYS.CONFIG_V10)))
   });
 }
@@ -156,6 +158,7 @@ function mergeStates(base, mine, theirs) {
       doneToday: mergeDoneToday(base.revise.doneToday, mine.revise.doneToday, theirs.revise.doneToday)
     },
     cppWatched: mergeList(base.cppWatched, mine.cppWatched, theirs.cppWatched),
+    javaWatched: mergeList(base.javaWatched, mine.javaWatched, theirs.javaWatched),
     config: mergeFields(base.config, mine.config, theirs.config)
   });
 }
@@ -166,8 +169,22 @@ function readStored(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
 }
 
-const readSession = () => readStored(SESSION_KEY);
-const readParked = () => readStored(PARKED_KEY) || {};
+// Copies stored by an older version of the site can lack a newer field, so they are arranged on the way in
+function readSession() {
+  const session = readStored(SESSION_KEY);
+  return session && { ...session, base: arrangeState(session.base) };
+}
+
+function readParked() {
+  const parked = readStored(PARKED_KEY) || {};
+  Object.keys(parked).forEach(key => {
+    parked[key] = key === 'guest'
+      ? arrangeState(parked.guest)
+      : { base: arrangeState(parked[key].base), state: arrangeState(parked[key].state) };
+  });
+  return parked;
+}
+
 const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 function hasUnsaved() {
@@ -351,10 +368,10 @@ function countText(count, one, many) {
 
 function describeProgress(state) {
   const solved = state.completedStriver.length + state.completedCustom.length;
-  const videos = state.cppWatched.length;
+  const videos = state.cppWatched.length + state.javaWatched.length;
   return [
     solved && countText(solved, 'solved question', 'solved questions'),
-    videos && countText(videos, 'watched C++ video', 'watched C++ videos')
+    videos && countText(videos, 'watched video', 'watched videos')
   ].filter(Boolean).join(' and ');
 }
 
@@ -568,7 +585,7 @@ function signInHtml(session) {
   return `
     <p>${session
       ? 'You are signed out. What you solved here is safe in this browser. Sign in again to keep saving it online.'
-      : 'Sign in on any phone or laptop and carry on from the same place. Your solved questions, revision list, C++ videos, topic order and exam days are all saved.'}</p>
+      : 'Sign in on any phone or laptop and carry on from the same place. Your solved questions, revision list, watched videos, topic order and exam days are all saved.'}</p>
     ${isInsideOtherApp() ? '<p class="account-note">This page is open inside another app, and Google does not allow sign-in there. Open it in Chrome or Safari first.</p>' : ''}
     ${noteHtml()}
     <div class="account-actions">

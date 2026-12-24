@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body class="cyber-theme">
   <!-- INTERACTIVE 3D GALAXY STARFIELD CANVAS BACKGROUND -->
@@ -69,8 +69,13 @@
         </button>
 
         <!-- C++ REVISION MODAL BUTTON -->
-        <button class="cyber-btn btn-glass" id="btnOpenCpp" title="C++ Revision Videos">
+        <button class="cyber-btn btn-glass" id="cppOpen" title="C++ Revision Videos">
           <i class="fa-solid fa-circle-play"></i> <span>C++</span>
+        </button>
+
+        <!-- JAVA BASICS MODAL BUTTON -->
+        <button class="cyber-btn btn-glass" id="javaOpen" title="Java Basics Videos">
+          <i class="fa-solid fa-circle-play"></i> <span>Java</span>
         </button>
 
         <!-- LEETCODE PROFILE LINK BUTTON -->
@@ -375,7 +380,7 @@
           <h3 class="hud-title"><i class="fa-solid fa-laptop-code"></i> C++ REVISION</h3>
           <div class="modal-breadcrumb">For someone who knows C. Must watch: <span id="cppMustTime"></span>. Everything: <span id="cppTotalTime"></span>.</div>
         </div>
-        <button class="icon-btn" id="btnCloseCppModal"><i class="fa-solid fa-xmark"></i></button>
+        <button class="icon-btn" id="cppClose"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body explanation-container">
         <div>
@@ -385,6 +390,30 @@
           </div>
         </div>
         <div class="explanation-container" id="cppRevisionContainer">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVA BASICS MODAL -->
+  <div class="modal-backdrop hidden" id="javaRevisionModal">
+    <div class="modal-card card-hud modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 class="hud-title"><i class="fa-solid fa-mug-hot"></i> JAVA BASICS</h3>
+          <div class="modal-breadcrumb">For Java beginners. Must watch: <span id="javaMustTime"></span>. Everything: <span id="javaTotalTime"></span>.</div>
+        </div>
+        <button class="icon-btn" id="javaClose"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body explanation-container">
+        <div>
+          <div class="hud-subtext" id="javaProgressText"></div>
+          <div class="cyber-progress-track">
+            <div class="cyber-progress-fill" id="javaProgressFill"></div>
+          </div>
+        </div>
+        <div class="explanation-container" id="javaRevisionContainer">
           <!-- Rendered dynamically -->
         </div>
       </div>
@@ -549,10 +578,12 @@
   <script src="data.js?v=11"></script>
   <script src="custom_sheet.js?v=13"></script>
   <script src="solutions.js?v=13"></script>
-  <script src="cpp_revision.js?v=14"></script>
-  <script src="today.js?v=14"></script>
+  <script src="video_course.js?v=15"></script>
+  <script src="cpp_revision.js?v=15"></script>
+  <script src="java_revision.js?v=15"></script>
+  <script src="today.js?v=15"></script>
   <script src="app.js?v=14"></script>
   <script src="cloud_config.js"></script>
-  <script src="cloud.js?v=14"></script>
+  <script src="cloud.js?v=15"></script>
 </body>
 </html>

@@ -255,6 +255,7 @@ function getFullBackup() {
     completedCustom: [...completedSetCustom],
     revise: reviseState,
     cppWatched: window.cppRevision ? window.cppRevision.getWatched() : [],
+    javaWatched: window.javaRevision ? window.javaRevision.getWatched() : [],
     config: userConfig
   };
 }
@@ -288,6 +289,7 @@ function readBackup(file) {
     completedCustom: [...new Set(raw.completedCustom)].filter(id => customIds.has(id)),
     revise: cleanReviseState(raw.revise),
     cppWatched: Array.isArray(raw.cppWatched) ? raw.cppWatched : [],
+    javaWatched: Array.isArray(raw.javaWatched) ? raw.javaWatched : [],
     config: raw.config
   };
 }
@@ -321,6 +323,7 @@ function applyBackup(data) {
   fillConfigInputs();
 
   if (window.cppRevision) window.cppRevision.setWatched(data.cppWatched);
+  if (window.javaRevision) window.javaRevision.setWatched(data.javaWatched);
 
   rebuildTopicFilter();
   recalculateTimetable();
