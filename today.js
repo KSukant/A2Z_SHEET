@@ -61,6 +61,7 @@ function loadReviseState() {
 
 function saveReviseState() {
   localStorage.setItem(REVISE_KEY, JSON.stringify(reviseState));
+  announceSave();
 }
 
 // Every ticked question needs an entry, and nothing else should have one.
@@ -291,6 +292,20 @@ function readBackup(file) {
   };
 }
 
+// Rebuild the topic list, but keep what is chosen in the filters
+function rebuildTopicFilter() {
+  const topic = document.getElementById('topicFilter');
+  const subtopic = document.getElementById('subtopicFilter');
+  const chosenTopic = topic.value;
+  const chosenSubtopic = subtopic.value;
+  const has = (select, value) => [...select.options].some(option => option.value === value);
+
+  populateTopicFilter();
+  if (has(topic, chosenTopic)) topic.value = chosenTopic;
+  populateSubtopicFilter(topic.value);
+  if (has(subtopic, chosenSubtopic)) subtopic.value = chosenSubtopic;
+}
+
 function applyBackup(data) {
   completedSetStriver = new Set(data.completedStriver);
   completedSetCustom = new Set(data.completedCustom);
@@ -307,7 +322,7 @@ function applyBackup(data) {
 
   if (window.cppRevision) window.cppRevision.setWatched(data.cppWatched);
 
-  populateTopicFilter();
+  rebuildTopicFilter();
   recalculateTimetable();
   render();
 }

@@ -104,6 +104,7 @@ function showUndoToast(action) {
   const statusText = actionNames[action.type] || (action.newState ? 'Marked as Completed' : 'Unchecked');
   msgEl.textContent = `${statusText}: "${action.problemTitle}"`;
 
+  document.getElementById('btnToastUndo').classList.remove('hidden');
   toast.classList.remove('hidden');
 
   // Reset CSS Animation
@@ -125,6 +126,7 @@ function showNotificationToast(message) {
   if (!toast || !msgEl) return;
 
   msgEl.textContent = message;
+  document.getElementById('btnToastUndo').classList.toggle('hidden', actionHistoryStack.length === 0);
   toast.classList.remove('hidden');
 
   if (toastTimeout) clearTimeout(toastTimeout);
@@ -249,6 +251,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   recalculateTimetable();
   render();
   setupGlobalShortcuts();
+  document.dispatchEvent(new Event('app-ready'));
 });
 
 // Setup Keyboard Shortcut for Undo (Ctrl+Z)
@@ -319,6 +322,7 @@ async function saveCompletedData(sheetMode = currentSheetMode) {
 
   if (sheetMode === 'STRIVER') {
     localStorage.setItem(STORAGE_KEYS.COMPLETED_STRIVER, JSON.stringify(arr));
+    announceSave();
     try {
       await fetch('/api/progress/toggle', {
         method: 'POST',
@@ -328,16 +332,40 @@ async function saveCompletedData(sheetMode = currentSheetMode) {
     } catch (e) {}
   } else {
     localStorage.setItem(STORAGE_KEYS.COMPLETED_CUSTOM, JSON.stringify(arr));
+    announceSave();
   }
 }
 
+// Lets cloud.js know that there may be something new to save online
+function announceSave() {
+  document.dispatchEvent(new Event('progress-saved'));
+}
+
+// The topic order if the person has changed it, otherwise undefined.
+// An untouched order is never saved, so later improvements to the site's own order still reach everyone.
+function changedTopicOrder(order, dataset) {
+  if (!Array.isArray(order)) return undefined;
+  const topics = [...new Set(dataset.map(item => item.step))];
+  const full = [...order.filter(t => topics.includes(t)), ...topics.filter(t => !order.includes(t))];
+  return JSON.stringify(full) === JSON.stringify(topics) ? undefined : full;
+}
+
+function configToSave(config = userConfig) {
+  return {
+    ...config,
+    striverTopicOrder: changedTopicOrder(config.striverTopicOrder, striverSheetData),
+    customTopicOrder: changedTopicOrder(config.customTopicOrder, customSheetData)
+  };
+}
+
 async function saveConfigData() {
-  localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(userConfig));
+  localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(configToSave()));
+  announceSave();
   try {
     await fetch('/api/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userConfig)
+      body: JSON.stringify(configToSave())
     });
   } catch (e) {}
 }

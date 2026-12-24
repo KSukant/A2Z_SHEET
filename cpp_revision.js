@@ -82,6 +82,7 @@ const cppRevisionParts = [
 
   function saveWatched() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...watched])); } catch (e) {}
+    announceSave();
   }
 
   const totalMinutes = videos => videos.reduce((sum, v) => sum + v.minutes, 0);

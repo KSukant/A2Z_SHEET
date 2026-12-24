@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body class="cyber-theme">
   <!-- INTERACTIVE 3D GALAXY STARFIELD CANVAS BACKGROUND -->
@@ -58,6 +58,9 @@
           <p class="hud-subtitle">Quantum Timetable Planner & Multi-Sheet Tracker</p>
         </div>
       </div>
+
+      <!-- SIGN IN / ACCOUNT BUTTON (filled in and shown by cloud.js) -->
+      <button class="cyber-btn btn-glass account-btn hidden" id="btnAccount"></button>
 
       <div class="header-actions">
         <!-- RESUME MODAL BUTTON -->
@@ -351,6 +354,19 @@
     </div>
   </div>
 
+  <!-- ACCOUNT MODAL: sign in, sync status, sign out -->
+  <div class="modal-backdrop hidden" id="accountModal">
+    <div class="modal-card card-hud modal-sm" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+      <div class="modal-header">
+        <h3 class="hud-title"><i class="fa-solid fa-circle-user"></i> <span id="accountTitle">SIGN IN</span></h3>
+        <button class="icon-btn" id="btnCloseAccount" title="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="account-body" id="accountBody">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
   <!-- C++ REVISION MODAL -->
   <div class="modal-backdrop hidden" id="cppRevisionModal">
     <div class="modal-card card-hud modal-lg">
@@ -533,8 +549,10 @@
   <script src="data.js?v=11"></script>
   <script src="custom_sheet.js?v=13"></script>
   <script src="solutions.js?v=13"></script>
-  <script src="cpp_revision.js?v=13"></script>
-  <script src="today.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="cpp_revision.js?v=14"></script>
+  <script src="today.js?v=14"></script>
+  <script src="app.js?v=14"></script>
+  <script src="cloud_config.js"></script>
+  <script src="cloud.js?v=14"></script>
 </body>
 </html>
