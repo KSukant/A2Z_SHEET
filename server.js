@@ -13,17 +13,12 @@ app.use(express.static(path.join(__dirname)));
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 const PROGRESS_FILE = path.join(__dirname, 'progress.json');
 
-// Default Exam Configuration starting August 26
+// Default plan settings: day numbers only, no calendar dates
 const defaultConfig = {
-  startDate: '2026-08-26',
-  zeroProblemDates: [
-    '2026-09-08', '2026-09-09', '2026-09-10', '2026-09-11', '2026-09-12',
-    '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16'
-  ],
-  oneProblemRanges: [
-    { start: '2026-11-19', end: '2026-11-24' },
-    { start: '2026-11-27', end: '2026-12-15' }
-  ]
+  version: 11,
+  startDay: 1,
+  zeroProblemDays: [],
+  oneProblemDays: []
 };
 
 function readJson(filePath, defaultData) {

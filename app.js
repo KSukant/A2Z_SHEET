@@ -3,22 +3,29 @@
 const STORAGE_KEYS = {
   COMPLETED_STRIVER: 'striver_completed_ids_v10',
   COMPLETED_CUSTOM: 'custom_completed_ids_v10',
-  CONFIG: 'striver_exam_config_v10',
+  CONFIG: 'striver_exam_config_v11',
+  CONFIG_V10: 'striver_exam_config_v10', // old date-based config, read once to keep the saved topic order
   ACTIVE_SHEET: 'active_sheet_mode_v10'
 };
 
-// Default Configuration starting August 26 matching exact user academic schedule
+// The plan runs on day numbers only (Day 1, Day 2, ...). No calendar dates anywhere.
+const CONFIG_VERSION = 11;
 let userConfig = {
-  startDate: '2026-08-26',
-  zeroProblemDates: [
-    '2026-09-08', '2026-09-09', '2026-09-10', '2026-09-11', '2026-09-12',
-    '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16'
-  ],
-  oneProblemRanges: [
-    { start: '2026-11-19', end: '2026-11-24' },
-    { start: '2026-11-27', end: '2026-12-15' }
-  ]
+  version: CONFIG_VERSION,
+  startDay: 1,
+  zeroProblemDays: [], // CA exam days, e.g. [40, 41, 42]
+  oneProblemDays: []   // final semester exam days
 };
+
+// These topics always start the plan, at 4 problems a day
+const BASIC_TOPICS = ['Basic Array Problems', 'Basic String Problems', 'Logical Thinking Problems'];
+// These topics close the plan
+const LAST_TOPICS = ['Binary Search', 'Two Pointers', 'Sliding Window & Two Pointers'];
+
+const BASICS_PER_DAY = 4;
+const PROBLEMS_PER_DAY = 3;
+const PROBLEMS_PER_EASY_DAY = 4; // used when the day's first 3 problems are all Easy
+const MAX_DAY_NUMBER = 2000;
 
 let currentSheetMode = 'STRIVER'; // 'STRIVER' or 'CUSTOM'
 let completedSetStriver = new Set();
@@ -56,8 +63,9 @@ async function performUndo() {
     } else {
       targetSet.delete(action.problemId);
     }
+    putReviseEntry(action.sheetMode, action.problemId, action.previousRevise);
 
-    await saveCompletedData();
+    await saveCompletedData(action.sheetMode);
     updateDashboardStats();
     render();
 
@@ -68,12 +76,20 @@ async function performUndo() {
     } else {
       completedSetCustom = new Set(action.previousCompletedIds);
     }
+    reviseState[action.sheetMode] = action.previousRevise;
+    saveReviseState();
 
-    await saveCompletedData();
+    await saveCompletedData(action.sheetMode);
     updateDashboardStats();
     render();
 
     showNotificationToast(`Undid progress reset for ${action.sheetMode}`);
+  } else if (action.type === 'REVISED') {
+    undoRevised(action);
+    showNotificationToast(`Undid revision of "${action.problemTitle}"`);
+  } else if (action.type === 'RESTORE') {
+    applyBackup(action.before);
+    showNotificationToast('Your earlier progress is back');
   }
 }
 
@@ -84,7 +100,8 @@ function showUndoToast(action) {
 
   if (!toast || !msgEl) return;
 
-  const statusText = action.newState ? 'Marked as Completed' : 'Unchecked';
+  const actionNames = { RESET_PROGRESS: 'Progress reset', REVISED: 'Revised', RESTORE: 'Restored from' };
+  const statusText = actionNames[action.type] || (action.newState ? 'Marked as Completed' : 'Unchecked');
   msgEl.textContent = `${statusText}: "${action.problemTitle}"`;
 
   toast.classList.remove('hidden');
@@ -114,6 +131,63 @@ function showNotificationToast(message) {
   toastTimeout = setTimeout(() => {
     toast.classList.add('hidden');
   }, 4000);
+}
+
+// Topic names used to carry a fixed "Step 4: " prefix. The number now follows the current order.
+function stripStepNumber(name) {
+  return String(name).replace(/^Step \d+:\s*/, '');
+}
+
+// Turn a saved v10 topic order into the new layout: basics first, Binary Search and
+// Two Pointers last, and everything in between exactly as the user had arranged it.
+function upgradeTopicOrder(savedOrder, dataset) {
+  const topics = [...new Set(dataset.map(item => item.step))];
+  if (!Array.isArray(savedOrder)) return topics;
+
+  const isMiddle = t => !BASIC_TOPICS.includes(t) && !LAST_TOPICS.includes(t);
+  const saved = [...new Set(savedOrder.map(stripStepNumber))].filter(t => topics.includes(t) && isMiddle(t));
+  const added = topics.filter(t => isMiddle(t) && !saved.includes(t));
+
+  return [
+    ...topics.filter(t => BASIC_TOPICS.includes(t)),
+    ...saved,
+    ...added,
+    ...topics.filter(t => LAST_TOPICS.includes(t))
+  ];
+}
+
+function cleanDayNumbers(days) {
+  if (!Array.isArray(days)) return [];
+  return [...new Set(days.map(Number))]
+    .filter(d => Number.isInteger(d) && d >= 1 && d <= MAX_DAY_NUMBER)
+    .sort((a, b) => a - b);
+}
+
+function normalizeConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return { version: CONFIG_VERSION, startDay: 1, zeroProblemDays: [], oneProblemDays: [] };
+
+  if (cfg.version !== CONFIG_VERSION) {
+    // Old date-based config: keep the topic order, drop the dates
+    return {
+      version: CONFIG_VERSION,
+      startDay: 1,
+      zeroProblemDays: [],
+      oneProblemDays: [],
+      striverTopicOrder: upgradeTopicOrder(cfg.striverTopicOrder, striverSheetData),
+      customTopicOrder: upgradeTopicOrder(cfg.customTopicOrder, customSheetData)
+    };
+  }
+
+  const startDay = Number(cfg.startDay);
+  const uniqueList = list => (Array.isArray(list) ? [...new Set(list)] : undefined);
+  return {
+    ...cfg,
+    striverTopicOrder: uniqueList(cfg.striverTopicOrder),
+    customTopicOrder: uniqueList(cfg.customTopicOrder),
+    startDay: Number.isInteger(startDay) && startDay >= 1 && startDay <= MAX_DAY_NUMBER ? startDay : 1,
+    zeroProblemDays: cleanDayNumbers(cfg.zeroProblemDays),
+    oneProblemDays: cleanDayNumbers(cfg.oneProblemDays)
+  };
 }
 
 function initTopicOrders() {
@@ -150,6 +224,16 @@ function getActiveDataset() {
   return currentSheetMode === 'STRIVER' ? striverSheetData : customSheetData;
 }
 
+function getActiveTopicOrder() {
+  return currentSheetMode === 'STRIVER' ? userConfig.striverTopicOrder : userConfig.customTopicOrder;
+}
+
+// "Step 4: Learn the Basics" - the number is the topic's place in the current order
+function stepLabel(step) {
+  const position = (getActiveTopicOrder() || []).indexOf(step);
+  return position === -1 ? step : `Step ${position + 1}: ${step}`;
+}
+
 function getActiveCompletedSet() {
   return currentSheetMode === 'STRIVER' ? completedSetStriver : completedSetCustom;
 }
@@ -158,7 +242,9 @@ function getActiveCompletedSet() {
 document.addEventListener('DOMContentLoaded', async () => {
   await loadDataFromBackendOrLocal();
   initTopicOrders();
+  loadReviseState();
   setupUI();
+  setupTodayPanel();
   populateTopicFilter();
   recalculateTimetable();
   render();
@@ -183,7 +269,7 @@ async function loadDataFromBackendOrLocal() {
   try {
     const configRes = await fetch('/api/config');
     if (configRes.ok) {
-      userConfig = await configRes.json();
+      userConfig = normalizeConfig(await configRes.json());
     } else {
       loadFromLocalStorage();
     }
@@ -202,6 +288,13 @@ async function loadDataFromBackendOrLocal() {
   } catch (e) {}
 
   loadFromLocalStorage();
+  moveRetiredProgress();
+}
+
+// A tick on an old "... - Variation 214" repeat counts for the real question
+function moveRetiredProgress() {
+  if (typeof striverRetiredIds === 'undefined') return;
+  completedSetStriver = new Set([...completedSetStriver].map(id => striverRetiredIds[id] || id));
 }
 
 function loadFromLocalStorage() {
@@ -215,17 +308,16 @@ function loadFromLocalStorage() {
     try { completedSetCustom = new Set(JSON.parse(storedCustom)); } catch (e) {}
   }
 
-  const storedConfig = localStorage.getItem(STORAGE_KEYS.CONFIG);
+  const storedConfig = localStorage.getItem(STORAGE_KEYS.CONFIG) || localStorage.getItem(STORAGE_KEYS.CONFIG_V10);
   if (storedConfig) {
-    try { userConfig = JSON.parse(storedConfig); } catch (e) {}
+    try { userConfig = normalizeConfig(JSON.parse(storedConfig)); } catch (e) {}
   }
 }
 
-async function saveCompletedData() {
-  const activeSet = getActiveCompletedSet();
-  const arr = Array.from(activeSet);
+async function saveCompletedData(sheetMode = currentSheetMode) {
+  const arr = Array.from(sheetMode === 'STRIVER' ? completedSetStriver : completedSetCustom);
 
-  if (currentSheetMode === 'STRIVER') {
+  if (sheetMode === 'STRIVER') {
     localStorage.setItem(STORAGE_KEYS.COMPLETED_STRIVER, JSON.stringify(arr));
     try {
       await fetch('/api/progress/toggle', {
@@ -262,6 +354,9 @@ function setupUI() {
   // Sheet Tab Switchers
   const sheetTabs = document.querySelectorAll('.sheet-tab');
   sheetTabs.forEach(tab => {
+    const badge = tab.querySelector('.tab-badge');
+    if (badge) badge.textContent = (tab.getAttribute('data-sheet') === 'STRIVER' ? striverSheetData : customSheetData).length;
+
     if (tab.getAttribute('data-sheet') === currentSheetMode) {
       tab.classList.add('active');
     } else {
@@ -279,19 +374,13 @@ function setupUI() {
     });
   });
 
-  const startEl = document.getElementById('startDate');
-  if (startEl) startEl.value = userConfig.startDate || '2026-08-26';
-
-  const caEl = document.getElementById('caExams');
-  if (caEl) caEl.value = Array.isArray(userConfig.zeroProblemDates) ? userConfig.zeroProblemDates.join(', ') : '';
-
-  const finalEl = document.getElementById('finalExams');
-  if (finalEl) finalEl.value = 'Nov 19-24, Nov 27-Dec 15';
+  fillConfigInputs();
 
   const configDrawer = document.getElementById('configDrawer');
   const btnConfig = document.getElementById('btnExamConfig');
   if (btnConfig) {
     btnConfig.addEventListener('click', () => {
+      fillConfigInputs();
       configDrawer.classList.toggle('hidden');
     });
   }
@@ -306,7 +395,7 @@ function setupUI() {
   const btnApply = document.getElementById('btnApplyConfig');
   if (btnApply) {
     btnApply.addEventListener('click', () => {
-      parseAndUpdateConfig();
+      if (!parseAndUpdateConfig()) return;
       recalculateTimetable();
       render();
       configDrawer.classList.add('hidden');
@@ -320,16 +409,17 @@ function setupUI() {
       const activeData = getActiveDataset();
       const activeSet = getActiveCompletedSet();
       const exportObject = {
-        sheetName: currentSheetMode === 'STRIVER' ? 'Striver A2Z Sheet' : 'My LeetCode List (360 Problems)',
+        sheetName: currentSheetMode === 'STRIVER' ? 'Striver A2Z Sheet' : `My LeetCode List (${customSheetData.length} Problems)`,
         config: userConfig,
         completedProblemIds: Array.from(activeSet),
         totalProblems: activeData.length,
-        scheduledTimetable: scheduledData
+        scheduledTimetable: scheduledData,
+        backup: getFullBackup() // both sheets, revision days and C++ videos, for "Restore"
       };
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObject, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `${currentSheetMode}_DSA_Schedule_${new Date().toISOString().split('T')[0]}.json`);
+      downloadAnchor.setAttribute("download", `${currentSheetMode}_DSA_Schedule.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
@@ -345,7 +435,9 @@ function setupUI() {
 
       if (confirm(`Reset all completion progress for ${currentSheetMode === 'STRIVER' ? 'Striver Sheet' : 'My Custom Sheet'}?`)) {
         const previousCompletedIds = Array.from(activeSet);
+        const previousRevise = { ...reviseState[currentSheetMode] };
         activeSet.clear();
+        syncReviseState();
         await saveCompletedData();
         updateDashboardStats();
         render();
@@ -354,6 +446,7 @@ function setupUI() {
           type: 'RESET_PROGRESS',
           sheetMode: currentSheetMode,
           previousCompletedIds: previousCompletedIds,
+          previousRevise: previousRevise,
           problemTitle: `All ${currentSheetMode} Problems`
         });
       }
@@ -480,17 +573,62 @@ function setupUI() {
   }
 }
 
-// Parse inputs from config drawer form
-function parseAndUpdateConfig() {
-  const startInput = document.getElementById('startDate').value;
-  if (startInput) userConfig.startDate = startInput;
+// [40, 41, 42, 60] -> "40-42, 60"
+function formatDayList(days) {
+  const parts = [];
+  cleanDayNumbers(days).forEach(d => {
+    const last = parts[parts.length - 1];
+    if (last && last[1] === d - 1) last[1] = d;
+    else parts.push([d, d]);
+  });
+  return parts.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(', ');
+}
 
-  const zeroStr = document.getElementById('caExams').value;
-  if (zeroStr) {
-    userConfig.zeroProblemDates = zeroStr.split(',').map(s => s.trim()).filter(Boolean);
+// "40-42, 60" -> [40, 41, 42, 60]. Returns null when something can't be read.
+function parseDayList(text) {
+  const days = [];
+  for (const part of text.split(',').map(s => s.trim()).filter(Boolean)) {
+    const m = part.match(/^(?:day\s*)?(\d+)(?:\s*-\s*(?:day\s*)?(\d+))?$/i);
+    if (!m) return null;
+    const from = Number(m[1]);
+    const to = m[2] ? Number(m[2]) : from;
+    if (from < 1 || to < from || to > MAX_DAY_NUMBER) return null;
+    for (let d = from; d <= to; d++) days.push(d);
+  }
+  return cleanDayNumbers(days);
+}
+
+function fillConfigInputs() {
+  const startEl = document.getElementById('startDay');
+  if (startEl) startEl.value = userConfig.startDay;
+
+  const caEl = document.getElementById('caExams');
+  if (caEl) caEl.value = formatDayList(userConfig.zeroProblemDays);
+
+  const finalEl = document.getElementById('finalExams');
+  if (finalEl) finalEl.value = formatDayList(userConfig.oneProblemDays);
+}
+
+// Read the config drawer. Returns false (and says why) if an entry can't be read.
+function parseAndUpdateConfig() {
+  const startDay = Number(document.getElementById('startDay').value || 1);
+  const zeroDays = parseDayList(document.getElementById('caExams').value);
+  const oneDays = parseDayList(document.getElementById('finalExams').value);
+
+  if (!Number.isInteger(startDay) || startDay < 1 || startDay > MAX_DAY_NUMBER) {
+    showNotificationToast('Start day must be a whole number, like 1');
+    return false;
+  }
+  if (!zeroDays || !oneDays) {
+    showNotificationToast('Write exam days as numbers, like 40-44, 60');
+    return false;
   }
 
+  userConfig.startDay = startDay;
+  userConfig.zeroProblemDays = zeroDays;
+  userConfig.oneProblemDays = oneDays;
   saveConfigData();
+  return true;
 }
 
 // Populate Topic Dropdown
@@ -498,14 +636,14 @@ function populateTopicFilter() {
   const select = document.getElementById('topicFilter');
   if (!select) return;
 
-  const topicOrder = currentSheetMode === 'STRIVER' ? userConfig.striverTopicOrder : userConfig.customTopicOrder;
+  const topicOrder = getActiveTopicOrder();
   select.innerHTML = '<option value="ALL">All Steps / Topics</option>';
   
   if (topicOrder && Array.isArray(topicOrder)) {
     topicOrder.forEach(stepName => {
       const opt = document.createElement('option');
       opt.value = stepName;
-      opt.textContent = stepName;
+      opt.textContent = stepLabel(stepName);
       select.appendChild(opt);
     });
   }
@@ -536,103 +674,75 @@ function populateSubtopicFilter(selectedTopic) {
 }
 
 // SCHEDULING ENGINE
+
+// How many problems a normal (non-exam) day takes.
+// `left` is how many problems remain in the current topic; a day never mixes two topics.
+function getNormalDaySize(nextProblems, left) {
+  if (BASIC_TOPICS.includes(nextProblems[0].step)) return BASICS_PER_DAY;
+
+  const firstThree = nextProblems.slice(0, PROBLEMS_PER_DAY);
+  const isEasyDay = left >= PROBLEMS_PER_EASY_DAY && firstThree.every(p => p.difficulty === 'Easy');
+  const size = isEasyDay ? PROBLEMS_PER_EASY_DAY : PROBLEMS_PER_DAY;
+
+  // Don't leave a single problem alone on the topic's last day: 4 -> 2 + 2, 5 easy -> 3 + 2
+  return left === size + 1 ? size - 1 : size;
+}
+
 function recalculateTimetable() {
-  const activeData = getActiveDataset();
-  const sortedProblems = [...activeData];
+  const topicOrder = getActiveTopicOrder() || [];
+  const position = new Map(topicOrder.map((t, i) => [t, i]));
+  const placeOf = p => (position.has(p.step) ? position.get(p.step) : 9999);
 
-  const topicOrder = currentSheetMode === 'STRIVER' ? userConfig.striverTopicOrder : userConfig.customTopicOrder;
-  if (topicOrder && Array.isArray(topicOrder) && topicOrder.length > 0) {
-    const topicIndices = {};
-    topicOrder.forEach((t, i) => {
-      topicIndices[t] = i;
-    });
+  // Stable sort: inside a topic the dataset order stays (subtopic by subtopic, Easy -> Medium -> Hard)
+  const sortedProblems = [...getActiveDataset()].sort((a, b) => placeOf(a) - placeOf(b));
 
-    sortedProblems.sort((a, b) => {
-      const idxA = topicIndices[a.step] !== undefined ? topicIndices[a.step] : 9999;
-      const idxB = topicIndices[b.step] !== undefined ? topicIndices[b.step] : 9999;
-      if (idxA !== idxB) {
-        return idxA - idxB;
-      }
-      return activeData.indexOf(a) - activeData.indexOf(b);
-    });
-  }
+  const zeroDays = userConfig.zeroProblemDays || [];
+  const zeroSet = new Set(zeroDays);
+  const oneSet = new Set(userConfig.oneProblemDays || []);
+  const isPreExamWeek = day => zeroDays.some(exam => exam - day > 0 && exam - day <= 7);
 
-  let currDate = new Date(userConfig.startDate || '2026-08-26');
-  let problemIdx = 0;
   const total = sortedProblems.length;
+  let problemIdx = 0;
+  let day = userConfig.startDay || 1;
   scheduledData = [];
 
-  const zeroSet = new Set(userConfig.zeroProblemDates || []);
-
-  const formatDate = (d) => d.toISOString().split('T')[0];
-
-  const isOneProblemDay = (dStr) => {
-    const cur = new Date(dStr).getTime();
-    for (let r of (userConfig.oneProblemRanges || [])) {
-      const st = new Date(r.start).getTime();
-      const en = new Date(r.end).getTime();
-      if (cur >= st && cur <= en) return true;
-    }
-    return false;
-  };
-
-  const isPreExamWeek = (dStr) => {
-    const checkTime = new Date(dStr).getTime();
-    for (let ex of (userConfig.zeroProblemDates || [])) {
-      const exTime = new Date(ex).getTime();
-      const diffDays = (exTime - checkTime) / (1000 * 3600 * 24);
-      if (diffDays > 0 && diffDays <= 7) return true;
-    }
-    return false;
-  };
-
   while (problemIdx < total) {
-    const dateStr = formatDate(currDate);
-    const dayOfWeek = currDate.toLocaleDateString('en-US', { weekday: 'short' });
-    const formattedLabel = `${dateStr} (${dayOfWeek})`;
+    const topic = sortedProblems[problemIdx].step;
+    let topicEnd = problemIdx;
+    while (topicEnd < total && sortedProblems[topicEnd].step === topic) topicEnd++;
+    const left = topicEnd - problemIdx;
 
-    let dayQuota = 4;
     let dayType = 'NORMAL';
+    let daySize;
 
-    if (zeroSet.has(dateStr)) {
-      dayQuota = 0;
+    if (zeroSet.has(day)) {
       dayType = 'EXAM_DAY';
-    } else if (isOneProblemDay(dateStr)) {
-      dayQuota = 1;
+      daySize = 0;
+    } else if (oneSet.has(day)) {
       dayType = 'ONE_PROB_DAY';
-    } else if (isPreExamWeek(dateStr)) {
-      dayQuota = 2;
+      daySize = 1;
+    } else if (isPreExamWeek(day)) {
       dayType = 'PRE_EXAM_WEEK';
-    }
-
-    if (dayQuota === 0) {
-      scheduledData.push({
-        date: dateStr,
-        dayLabel: formattedLabel,
-        dayType: dayType,
-        quota: 0,
-        problems: []
-      });
+      daySize = 2;
     } else {
-      const dayProblems = [];
-      for (let i = 0; i < dayQuota && problemIdx < total; i++) {
-        dayProblems.push({
-          ...sortedProblems[problemIdx],
-          scheduledDate: dateStr
-        });
-        problemIdx++;
-      }
-
-      scheduledData.push({
-        date: dateStr,
-        dayLabel: formattedLabel,
-        dayType: dayType,
-        quota: dayQuota,
-        problems: dayProblems
-      });
+      daySize = getNormalDaySize(sortedProblems.slice(problemIdx, topicEnd), left);
     }
 
-    currDate.setDate(currDate.getDate() + 1);
+    const dayNumber = day;
+    const problems = sortedProblems
+      .slice(problemIdx, problemIdx + Math.min(daySize, left))
+      .map(p => ({ ...p, scheduledDay: dayNumber }));
+
+    scheduledData.push({
+      day: dayNumber,
+      dayLabel: `Day ${dayNumber}`,
+      dayType: dayType,
+      quota: problems.length,
+      problems: problems
+    });
+
+    problemIdx += problems.length;
+    day++;
   }
 
   updateDashboardStats();
@@ -644,7 +754,7 @@ function updateDashboardStats() {
   const activeSet = getActiveCompletedSet();
 
   const total = activeData.length;
-  const completedCount = activeSet.size;
+  const completedCount = activeData.filter(p => activeSet.has(p.id)).length;
   const percentage = total > 0 ? Math.round((completedCount / total) * 100) : 0;
 
   const compEl = document.getElementById('completedCount');
@@ -687,11 +797,13 @@ function updateDashboardStats() {
   if (scheduledData.length > 0) {
     const lastDay = scheduledData[scheduledData.length - 1];
     const endEl = document.getElementById('estimatedEndDate');
-    if (endEl) endEl.textContent = lastDay.date;
+    if (endEl) endEl.textContent = lastDay.dayLabel.toUpperCase();
 
     const spanEl = document.getElementById('totalDaysSpan');
     if (spanEl) spanEl.textContent = `${scheduledData.length} total preparation days scheduled`;
   }
+
+  renderTodayPanel();
 }
 
 // Render View
@@ -723,7 +835,7 @@ function render() {
     
     if (search) {
       const matchTitle = problem.title.toLowerCase().includes(search);
-      const matchStep = problem.step.toLowerCase().includes(search);
+      const matchStep = stepLabel(problem.step).toLowerCase().includes(search);
       const matchSub = problem.subtopic.toLowerCase().includes(search);
       if (!matchTitle && !matchStep && !matchSub) return false;
     }
@@ -775,13 +887,14 @@ function renderTimetableMode(container, matchesFilter) {
     dayEl.className = 'day-group card-hud';
 
     let tagClass = '';
-    let tagText = `${dayGroup.quota} Problems`;
+    const countText = `${dayGroup.quota} Problem${dayGroup.quota === 1 ? '' : 's'}`;
+    let tagText = countText;
     if (dayGroup.dayType === 'PRE_EXAM_WEEK') {
       tagClass = 'day-tag-preca';
-      tagText = '2 Problems (Pre-Exam Week)';
+      tagText = `${countText} (Pre-Exam Week)`;
     } else if (dayGroup.dayType === 'ONE_PROB_DAY') {
       tagClass = 'day-tag-final';
-      tagText = '1 Problem (Final Sem)';
+      tagText = `${countText} (Final Sem)`;
     }
 
     dayEl.innerHTML = `
@@ -801,13 +914,13 @@ function renderTimetableMode(container, matchesFilter) {
             <th>Actions</th>
           </tr>
         </thead>
-        <tbody id="day-body-${dayGroup.date}">
+        <tbody id="day-body-${dayGroup.day}">
         </tbody>
       </table>
     `;
 
     container.appendChild(dayEl);
-    const tbody = dayEl.querySelector(`#day-body-${dayGroup.date}`);
+    const tbody = dayEl.querySelector(`#day-body-${dayGroup.day}`);
 
     filteredProbs.forEach(prob => {
       tbody.appendChild(createProblemRow(prob));
@@ -830,7 +943,7 @@ function renderTopicMode(container, matchesFilter) {
   });
 
   const stepKeys = Object.keys(stepsMap);
-  const topicOrder = currentSheetMode === 'STRIVER' ? userConfig.striverTopicOrder : userConfig.customTopicOrder;
+  const topicOrder = getActiveTopicOrder();
   if (topicOrder && Array.isArray(topicOrder)) {
     stepKeys.sort((a, b) => topicOrder.indexOf(a) - topicOrder.indexOf(b));
   }
@@ -848,7 +961,7 @@ function renderTopicMode(container, matchesFilter) {
     stepEl.innerHTML = `
       <div class="day-header">
         <div class="day-title-box">
-          <span class="day-date-tag">${stepName}</span>
+          <span class="day-date-tag">${stepLabel(stepName)}</span>
           <span class="day-quota-info">(${problems.length} Problems)</span>
         </div>
       </div>
@@ -876,6 +989,24 @@ function renderTopicMode(container, matchesFilter) {
   });
 }
 
+// Some Striver questions (patterns, linked list drills, ...) don't exist on LeetCode
+function platformOf(url) {
+  if (url.includes('geeksforgeeks.org')) return 'GFG';
+  if (url.includes('takeuforward.org')) return 'TUF';
+  return 'LeetCode';
+}
+
+// The written C++ solution for a question, if there is one (see solutions.js)
+function solutionOf(prob) {
+  const match = prob.leetcodeUrl.match(/\/problems\/([^/]+)/);
+  const slug = match && (platformOf(prob.leetcodeUrl) === 'GFG' ? `gfg:${match[1]}` : match[1]);
+  return solutionsData[prob.id] || solutionsData[slug];
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function createProblemRow(prob) {
   const activeSet = getActiveCompletedSet();
   const isDone = activeSet.has(prob.id);
@@ -891,25 +1022,25 @@ function createProblemRow(prob) {
       <input type="checkbox" class="custom-checkbox" ${isDone ? 'checked' : ''}>
     </td>
     <td class="prob-title">${prob.title}</td>
-    <td class="prob-meta">${prob.step} <i class="fa-solid fa-angle-right" style="font-size: 0.7rem;"></i> <strong>${prob.subtopic}</strong></td>
+    <td class="prob-meta">${stepLabel(prob.step)} <i class="fa-solid fa-angle-right" style="font-size: 0.7rem;"></i> <strong>${prob.subtopic}</strong></td>
     <td><span class="badge ${diffBadgeClass}">${prob.difficulty}</span></td>
     <td>
       <div class="action-links">
-        <a href="${prob.leetcodeUrl}" target="_blank" class="link-btn link-lc" title="Direct LeetCode Link">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> LeetCode
+        <a href="${prob.leetcodeUrl}" target="_blank" class="link-btn link-lc" title="Direct ${platformOf(prob.leetcodeUrl)} Link">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> ${platformOf(prob.leetcodeUrl)}
         </a>
         <a href="${prob.youtubeUrl}" target="_blank" class="link-btn link-yt" title="YouTube Video Tutorial">
           <i class="fa-brands fa-youtube"></i> Video
         </a>
-        <button class="link-btn link-info btn-explain" title="View Detailed 11-Section Solution">
-          <i class="fa-solid fa-lightbulb"></i> Solution
+        <button class="link-btn link-info btn-explain" title="${solutionOf(prob) ? 'Idea, steps and C++ code' : 'The key idea for this question'}">
+          <i class="fa-solid fa-lightbulb"></i> ${solutionOf(prob) ? 'Solution' : 'Hint'}
         </button>
       </div>
     </td>
   `;
 
   const checkbox = tr.querySelector('.custom-checkbox');
-  checkbox.addEventListener('change', async (e) => {
+  checkbox.addEventListener('change', (e) => {
     const isChecked = e.target.checked;
     const previousState = !isChecked;
 
@@ -921,7 +1052,8 @@ function createProblemRow(prob) {
       tr.classList.remove('completed');
     }
 
-    await saveCompletedData();
+    const previousRevise = markSolved(currentSheetMode, prob.id, isChecked);
+    saveCompletedData(); // saved locally at once; no need to wait for the optional server copy
     updateDashboardStats();
 
     pushUndoAction({
@@ -930,6 +1062,7 @@ function createProblemRow(prob) {
       problemTitle: prob.title,
       sheetMode: currentSheetMode,
       previousState: previousState,
+      previousRevise: previousRevise,
       newState: isChecked
     });
   });
@@ -942,186 +1075,98 @@ function createProblemRow(prob) {
   return tr;
 }
 
-// 11-SECTION SOLUTION MODAL HANDLER
+// SOLUTION MODAL HANDLER
 function openModal(prob) {
   document.getElementById('modalProblemTitle').textContent = prob.title;
-  document.getElementById('modalBreadcrumbText').innerHTML = `<i class="fa-solid fa-folder-tree"></i> ${prob.step} <i class="fa-solid fa-angle-right"></i> <strong>${prob.subtopic}</strong>`;
-  
-  document.getElementById('modalTopicBadge').textContent = prob.step;
+  document.getElementById('modalBreadcrumbText').innerHTML = `<i class="fa-solid fa-folder-tree"></i> ${stepLabel(prob.step)} <i class="fa-solid fa-angle-right"></i> <strong>${prob.subtopic}</strong>`;
+
+  document.getElementById('modalTopicBadge').textContent = stepLabel(prob.step);
   document.getElementById('modalSubtopicBadge').textContent = prob.subtopic;
-  
+
   const diffBadge = document.getElementById('modalDiffBadge');
   diffBadge.textContent = prob.difficulty;
   diffBadge.className = `badge ${prob.difficulty === 'Easy' ? 'badge-easy' : prob.difficulty === 'Medium' ? 'badge-medium' : 'badge-hard'}`;
 
-  let timeComp = "O(N * K)";
-  let spaceComp = "O(N + K)";
-  if (prob.explanation && (prob.explanation.includes("O(N log N)") || prob.explanation.includes("Sort") || prob.explanation.includes("Heap"))) {
-    timeComp = "O(N log N)";
-    spaceComp = "O(N)";
-  } else if (prob.explanation && (prob.explanation.includes("O(log N)") || prob.explanation.includes("Binary search"))) {
-    timeComp = "O(log N)";
-    spaceComp = "O(1)";
-  } else if (prob.difficulty === 'Easy') {
-    timeComp = "O(N)";
-    spaceComp = "O(1)";
-  }
+  const solution = solutionOf(prob);
+  document.getElementById('modalExplanationContainer').innerHTML = solution ? solutionHtml(prob, solution) : hintHtml(prob);
 
-  const container = document.getElementById('modalExplanationContainer');
-
-  container.innerHTML = `
-    <!-- 1. Problem -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-bullseye"></i> 1. Problem Statement & Example</h3>
-      <p>Solve <strong>${prob.title}</strong> under <code>${prob.subtopic}</code>.</p>
-      <div class="code-block-box">Example Input & Context:
-target = position or value query
-input_data = [array/matrix/string elements]
-
-Output: Calculated optimal result satisfying algorithm constraints.</div>
-    </div>
-
-    <!-- 2. Main Idea -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-lightbulb"></i> 2. Main Idea</h3>
-      <p>We don't try to check every candidate number linearly.</p>
-      <p>Instead, we <strong>generate the sequence in sorted order</strong> using optimal state transitions:</p>
-      <div class="code-block-box">next_state = previous_optimal_state * factor</div>
-    </div>
-
-    <!-- 3. Dynamic Programming Array -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-database"></i> 3. Dynamic Programming Array / State Storage</h3>
-      <p>Create a state storage array initialized with base case:</p>
-      <div class="code-block-box">dp[0] = 1</div>
-    </div>
-
-    <!-- 4. Why Pointers -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-hand-pointer"></i> 4. Why Do We Need Pointers?</h3>
-      <p>For every key candidate choice, maintain a dedicated pointer index <code>index[k] = 0</code>.</p>
-      <div class="code-block-box">candidate[j] = prime[j] * dp[index[j]]</div>
-    </div>
-
-    <!-- 5. Next Iteration -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-forward-step"></i> 5. Next Iteration & Step Trace</h3>
-      <div class="algorithm-steps-box">
-        <ol>
-          <li>Calculate candidates for all active choice pointers.</li>
-          <li>Find minimum candidate: <code>minimum = min(candidates)</code></li>
-          <li>Store minimum in <code>dp[i]</code>.</li>
-          <li>Advance pointer(s) producing this minimum.</li>
-        </ol>
-      </div>
-    </div>
-
-    <!-- 6. Duplicates -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-copy"></i> 6. The Important Part — Duplicates & Collisions</h3>
-      <p>When multiple candidates produce equal minimal values, advance all matching pointers together:</p>
-      <div class="code-block-box">if candidate[j] == min_val:
-    index[j] += 1  # Advance matching pointers to avoid duplicate entries</div>
-    </div>
-
-    <!-- 7. Algorithm -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-list-check"></i> 7. Step-by-Step Algorithm</h3>
-      <div class="algorithm-steps-box">
-        <ol>
-          <li><strong>Step 1:</strong> Initialize <code>dp[n]</code> and set <code>dp[0] = 1</code>.</li>
-          <li><strong>Step 2:</strong> Set pointer array <code>index[k] = 0</code>.</li>
-          <li><strong>Step 3:</strong> Compute candidate transitions, store minimum, and increment pointers.</li>
-          <li><strong>Step 4:</strong> Return final target <code>dp[n - 1]</code>.</li>
-        </ol>
-      </div>
-    </div>
-
-    <!-- 8. Code -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-code"></i> 8. Optimal Implementation Code</h3>
-      <div class="code-block-box">class Solution:
-    def solve(self, n, factors):
-        dp = [1] * n
-        index = [0] * len(factors)
-
-        for i in range(1, n):
-            candidates = [factors[j] * dp[index[j]] for j in range(len(factors))]
-            dp[i] = min(candidates)
-
-            for j in range(len(factors)):
-                if candidates[j] == dp[i]:
-                    index[j] += 1
-
-        return dp[n - 1]</div>
-    </div>
-
-    <!-- 9. Dry Run Table -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-table"></i> 9. Dry Run Trace Table</h3>
-      <table class="dry-run-table">
-        <thead>
-          <tr>
-            <th>Step</th>
-            <th>Candidates</th>
-            <th>Selected Minimum</th>
-            <th>State Sequence dp[]</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Start</td>
-            <td>—</td>
-            <td>—</td>
-            <td>[1]</td>
-          </tr>
-          <tr>
-            <td>Step 1</td>
-            <td>2, 7, 13</td>
-            <td>2</td>
-            <td>[1, 2]</td>
-          </tr>
-          <tr>
-            <td>Step 2</td>
-            <td>4, 7, 13</td>
-            <td>4</td>
-            <td>[1, 2, 4]</td>
-          </tr>
-          <tr>
-            <td>Step 3</td>
-            <td>8, 7, 13</td>
-            <td>7</td>
-            <td>[1, 2, 4, 7]</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 10. Complexity -->
-    <div class="explanation-section complexity-grid">
-      <div class="complexity-card">
-        <span class="comp-label"><i class="fa-solid fa-stopwatch"></i> TIME COMPLEXITY</span>
-        <span class="comp-val">${timeComp}</span>
-      </div>
-      <div class="complexity-card">
-        <span class="comp-label"><i class="fa-solid fa-memory"></i> SPACE COMPLEXITY</span>
-        <span class="comp-val">${spaceComp}</span>
-      </div>
-    </div>
-
-    <!-- 11. Intuition -->
-    <div class="explanation-section">
-      <h3><i class="fa-solid fa-quote-left"></i> 11. One-Line Intuition & 3 Things To Remember</h3>
-      <div class="intuition-callout-box">
-        <strong>"Keep one pointer for each factor, generate candidate states, pick the minimum, and advance all pointers producing that value."</strong>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('modalLeetcodeLink').href = prob.leetcodeUrl;
+  const solveLink = document.getElementById('modalLeetcodeLink');
+  solveLink.href = prob.leetcodeUrl;
+  solveLink.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> Solve on ${platformOf(prob.leetcodeUrl)}`;
   document.getElementById('modalYoutubeLink').href = prob.youtubeUrl;
 
   document.getElementById('explanationModal').classList.remove('hidden');
+}
+
+function askedAtHtml(prob) {
+  return prob.askedAt ? `<p><strong>Asked at:</strong> ${prob.askedAt.join(', ')}</p>` : '';
+}
+
+function solutionHtml(prob, solution) {
+  const gfgNote = platformOf(prob.leetcodeUrl) === 'GFG'
+    ? '<p>If the GFG starter code uses another function name, keep theirs and copy only the body.</p>'
+    : '';
+
+  return `
+    <div class="explanation-section">
+      <h3><i class="fa-solid fa-bullseye"></i> 1. Problem & Example</h3>
+      <p>${escapeHtml(solution.problem)}</p>
+      <div class="code-block-box example-box">Input:  ${escapeHtml(solution.input)}
+Output: ${escapeHtml(solution.output)}</div>
+      ${askedAtHtml(prob)}
+    </div>
+
+    <div class="explanation-section">
+      <h3><i class="fa-solid fa-lightbulb"></i> 2. Main Idea</h3>
+      <p>${escapeHtml(solution.idea)}</p>
+    </div>
+
+    <div class="explanation-section">
+      <h3><i class="fa-solid fa-list-check"></i> 3. Steps</h3>
+      <div class="algorithm-steps-box">
+        <ol>${solution.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+      </div>
+    </div>
+
+    <div class="explanation-section">
+      <h3><i class="fa-solid fa-code"></i> 4. C++ Code</h3>
+      <details class="code-reveal">
+        <summary>Try it yourself first, then click to see the code</summary>
+        <div class="code-block-box">${escapeHtml(solution.code)}</div>
+        ${gfgNote}
+      </details>
+    </div>
+
+    <div class="explanation-section complexity-grid">
+      <div class="complexity-card">
+        <span class="comp-label"><i class="fa-solid fa-stopwatch"></i> TIME COMPLEXITY</span>
+        <span class="comp-val">${escapeHtml(solution.time)}</span>
+      </div>
+      <div class="complexity-card">
+        <span class="comp-label"><i class="fa-solid fa-memory"></i> SPACE COMPLEXITY</span>
+        <span class="comp-val">${escapeHtml(solution.space)}</span>
+      </div>
+    </div>
+
+    <div class="explanation-section">
+      <h3><i class="fa-solid fa-triangle-exclamation"></i> 5. Watch Out</h3>
+      <div class="intuition-callout-box">${escapeHtml(solution.mistake)}</div>
+    </div>
+  `;
+}
+
+// Questions without a written solution yet
+function hintHtml(prob) {
+  return `
+    <div class="explanation-section">
+      <h3><i class="fa-solid fa-lightbulb"></i> Key Idea</h3>
+      <p>${escapeHtml(prob.explanation)}</p>
+      ${askedAtHtml(prob)}
+    </div>
+    <div class="explanation-section">
+      <p>There is no written C++ solution for this question yet. Try it with the idea above, then check the video.</p>
+    </div>
+  `;
 }
 
 function closeModal() {
@@ -1165,7 +1210,7 @@ function renderTopicOrderList() {
     leftSec.className = 'topic-reorder-item-left';
     leftSec.innerHTML = `
       <i class="fa-solid fa-grip-vertical topic-drag-handle"></i>
-      <span class="topic-reorder-item-title">${topic}</span>
+      <span class="topic-reorder-item-title">Step ${idx + 1}: ${topic}</span>
     `;
 
     // Right section: Move Up / Down button controls

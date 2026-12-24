@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body class="cyber-theme">
   <!-- INTERACTIVE 3D GALAXY STARFIELD CANVAS BACKGROUND -->
@@ -65,6 +65,11 @@
           <i class="fa-solid fa-file-pdf"></i> <span>Resume</span>
         </button>
 
+        <!-- C++ REVISION MODAL BUTTON -->
+        <button class="cyber-btn btn-glass" id="btnOpenCpp" title="C++ Revision Videos">
+          <i class="fa-solid fa-circle-play"></i> <span>C++</span>
+        </button>
+
         <!-- LEETCODE PROFILE LINK BUTTON -->
         <a href="https://leetcode.com/u/SukantK/" target="_blank" class="cyber-btn btn-leetcode-profile" title="Open Sukant's LeetCode Profile">
           <i class="fa-solid fa-code"></i> <span>LeetCode Profile</span>
@@ -100,17 +105,18 @@
       </div>
       <div class="config-grid">
         <div class="config-group">
-          <label for="startDate"><i class="fa-regular fa-calendar"></i> START DATE</label>
-          <input type="date" id="startDate" class="cyber-input">
+          <label for="startDay"><i class="fa-regular fa-calendar"></i> START DAY</label>
+          <input type="number" id="startDay" class="cyber-input" min="1" max="2000" step="1" placeholder="1">
+          <span class="field-hint">The plan starts counting from this day number</span>
         </div>
         <div class="config-group">
           <label for="caExams"><i class="fa-solid fa-ban"></i> CA EXAMS (0 PROBLEMS/DAY)</label>
-          <input type="text" id="caExams" class="cyber-input" placeholder="YYYY-MM-DD, YYYY-MM-DD">
+          <input type="text" id="caExams" class="cyber-input" placeholder="Day numbers, e.g. 40-44, 60">
           <span class="field-hint">Auto-reduces workload to 2 problems/day 1 week prior</span>
         </div>
         <div class="config-group">
           <label for="finalExams"><i class="fa-solid fa-graduation-cap"></i> FINAL SEM EXAMS (1 PROBLEM/DAY)</label>
-          <input type="text" id="finalExams" class="cyber-input" placeholder="Nov 19-24, Nov 27-Dec 15">
+          <input type="text" id="finalExams" class="cyber-input" placeholder="Day numbers, e.g. 80-95">
           <span class="field-hint">Light academic pace during end-semester exams</span>
         </div>
       </div>
@@ -118,7 +124,8 @@
       <div class="pacing-rules-info">
         <h3><i class="fa-solid fa-shield-halved"></i> ACTIVE WORKLOAD RULES:</h3>
         <div class="rules-pills">
-          <span class="cyber-pill pill-cyan"><i class="fa-solid fa-bolt"></i> Standard Day: 4 Problems</span>
+          <span class="cyber-pill pill-cyan"><i class="fa-solid fa-bolt"></i> Array / String / Logical Day: 4 Problems</span>
+          <span class="cyber-pill pill-cyan"><i class="fa-solid fa-bolt"></i> Standard Day: 3 Problems (4 if 3 are Easy)</span>
           <span class="cyber-pill pill-amber"><i class="fa-solid fa-clock-rotate-left"></i> Pre-Exam Week: 2 Problems</span>
           <span class="cyber-pill pill-rose"><i class="fa-solid fa-ban"></i> CA Exam Day: 0 Problems</span>
           <span class="cyber-pill pill-purple"><i class="fa-solid fa-book-open"></i> Final Sem Exam: 1 Problem</span>
@@ -146,6 +153,8 @@
             <div class="cyber-progress-fill" id="progressBarFill"></div>
             <div class="cyber-progress-glow"></div>
           </div>
+          <button class="hud-link" id="btnImportData"><i class="fa-solid fa-file-import"></i> Restore from a backup file</button>
+          <input type="file" id="backupFile" accept=".json,application/json" class="hidden">
         </div>
       </div>
 
@@ -194,10 +203,10 @@
       <!-- SHEET SWITCHER TABS -->
       <div class="sheet-tabs-container">
         <button class="sheet-tab active" data-sheet="STRIVER">
-          <i class="fa-solid fa-bolt"></i> <span>Striver A2Z Sheet</span> <span class="tab-badge">455</span>
+          <i class="fa-solid fa-bolt"></i> <span>Striver A2Z Sheet</span> <span class="tab-badge">467</span>
         </button>
         <button class="sheet-tab" data-sheet="CUSTOM">
-          <i class="fa-solid fa-rocket"></i> <span>My Sheet (nbs25p6v)</span> <span class="tab-badge">360</span>
+          <i class="fa-solid fa-rocket"></i> <span>My Sheet (nbs25p6v)</span> <span class="tab-badge">385</span>
         </button>
       </div>
 
@@ -241,6 +250,22 @@
 
     <!-- MAIN CONTENT AREA -->
     <main class="main-content">
+      <!-- TODAY PANEL: CONTINUE + REVISE AGAIN -->
+      <section class="today-panel card-hud" id="todayPanel">
+        <div class="today-next">
+          <div class="today-next-info" id="todayNext"></div>
+          <button class="cyber-btn btn-neon" id="btnContinue"><i class="fa-solid fa-forward"></i> Continue</button>
+        </div>
+        <div class="today-revise">
+          <div class="today-revise-head">
+            <span class="hud-label"><i class="fa-solid fa-rotate"></i> REVISE AGAIN</span>
+            <span class="hud-row-meta" id="reviseNote"></span>
+            <button class="hud-link" id="btnReviseMore"></button>
+          </div>
+          <div id="reviseList"></div>
+        </div>
+      </section>
+
       <div id="timetableContainer" class="timetable-wrapper">
         <!-- Rendered dynamically -->
       </div>
@@ -259,7 +284,7 @@
     <div class="toast-progress-line" id="toastProgressLine"></div>
   </div>
 
-  <!-- 11-SECTION STRUCTURED SOLUTION MODAL -->
+  <!-- SOLUTION MODAL -->
   <div class="modal-backdrop hidden" id="explanationModal">
     <div class="modal-card card-hud modal-lg">
       <div class="modal-header">
@@ -309,7 +334,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-instruction-text">
-          Drag and drop topics or use the <i class="fa-solid fa-arrow-up"></i> / <i class="fa-solid fa-arrow-down"></i> buttons to change their order. The timetable dates will automatically recalculate.
+          Drag and drop topics or use the <i class="fa-solid fa-arrow-up"></i> / <i class="fa-solid fa-arrow-down"></i> buttons to change their order. The day plan will automatically recalculate.
         </p>
         <div class="topic-list-container" id="topicListContainer">
           <!-- Rendered dynamically -->
@@ -321,6 +346,30 @@
           <button class="cyber-btn btn-neon" id="btnApplyTopicOrder">
             <i class="fa-solid fa-check"></i> Apply & Recalculate
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C++ REVISION MODAL -->
+  <div class="modal-backdrop hidden" id="cppRevisionModal">
+    <div class="modal-card card-hud modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 class="hud-title"><i class="fa-solid fa-laptop-code"></i> C++ REVISION</h3>
+          <div class="modal-breadcrumb">For someone who knows C. Must watch: <span id="cppMustTime"></span>. Everything: <span id="cppTotalTime"></span>.</div>
+        </div>
+        <button class="icon-btn" id="btnCloseCppModal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body explanation-container">
+        <div>
+          <div class="hud-subtext" id="cppProgressText"></div>
+          <div class="cyber-progress-track">
+            <div class="cyber-progress-fill" id="cppProgressFill"></div>
+          </div>
+        </div>
+        <div class="explanation-container" id="cppRevisionContainer">
+          <!-- Rendered dynamically -->
         </div>
       </div>
     </div>
@@ -481,8 +530,11 @@
   </div>
 
   <script src="galaxy.js"></script>
-  <script src="data.js"></script>
-  <script src="custom_sheet.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=11"></script>
+  <script src="custom_sheet.js?v=13"></script>
+  <script src="solutions.js?v=13"></script>
+  <script src="cpp_revision.js?v=13"></script>
+  <script src="today.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
