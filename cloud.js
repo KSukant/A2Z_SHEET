@@ -46,7 +46,7 @@ function arrangeState(raw) {
   const texts = value => list(value).filter(text => typeof text === 'string');
 
   const striverIds = ids(list(completedStriver).map(id => striverRetiredIds[id] || id));
-  const customIds = ids(list(completedCustom));
+  const customIds = ids(list(completedCustom).filter(id => !customRemovedIds.has(id)));
   const reviseEntries = (entries, solved) => {
     const result = {};
     solved.forEach(id => {

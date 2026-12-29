@@ -1060,51 +1060,6 @@ const solutionsData = {
     "space": "O(n)",
     "mistake": "Sorting and checking neighbours also works. It takes O(n log n) time but no set."
   },
-  "remove-element": {
-    "problem": "Remove every copy of val from the array in place. Return how many elements are left.",
-    "input": "nums = [3, 8, 3, 6], val = 3",
-    "output": "2, and nums starts with [8, 6]",
-    "idea": "Copy only the elements you want to keep to the front.",
-    "steps": [
-      "Keep an index `kept` starting at 0.",
-      "If the element is not val, write it at `kept` and move `kept`.",
-      "Return `kept`."
-    ],
-    "code": "class Solution {\npublic:\n    int removeElement(vector<int>& nums, int val) {\n        int kept = 0;\n        for (int value : nums) {\n            if (value != val) nums[kept++] = value;\n        }\n        return kept;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "Do not call erase() inside the loop. It is slow and it is easy to skip an element."
-  },
-  "find-closest-number-to-zero": {
-    "problem": "Return the number closest to 0. If two are equally close, return the positive one.",
-    "input": "nums = [-6, 4, -4, 9]",
-    "output": "4",
-    "idea": "Compare absolute values and keep the positive number on a tie.",
-    "steps": [
-      "Start with the first number as the best.",
-      "Replace it if the new number has a smaller absolute value.",
-      "On a tie, keep the larger number."
-    ],
-    "code": "class Solution {\npublic:\n    int findClosestNumber(vector<int>& nums) {\n        int best = nums[0];\n        for (int value : nums) {\n            if (abs(value) < abs(best) || (abs(value) == abs(best) && value > best)) {\n                best = value;\n            }\n        }\n        return best;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "The tie rule is the trick. Without it you can return -4 instead of 4."
-  },
-  "range-sum-query-immutable": {
-    "problem": "Prepare the array once so that the sum of any part, from left to right, can be answered quickly.",
-    "input": "nums = [2, 5, -1, 4], sumRange(1, 3)",
-    "output": "8",
-    "idea": "If prefix[i] is the sum of the first i numbers, any range is one subtraction.",
-    "steps": [
-      "Build prefix, where prefix[i + 1] = prefix[i] + nums[i].",
-      "The sum from left to right is prefix[right + 1] - prefix[left].",
-      "Every question then takes one step."
-    ],
-    "code": "class NumArray {\n    vector<int> prefix;\n\npublic:\n    NumArray(vector<int>& nums) {\n        prefix.push_back(0);\n        for (int value : nums) prefix.push_back(prefix.back() + value);\n    }\n\n    int sumRange(int left, int right) {\n        return prefix[right + 1] - prefix[left];\n    }\n};",
-    "time": "O(n) to build, O(1) per question",
-    "space": "O(n)",
-    "mistake": "Make prefix one longer than nums, with prefix[0] = 0. Then left = 0 needs no special case."
-  },
   "find-pivot-index": {
     "problem": "Find the first index where the sum on the left equals the sum on the right, or -1.",
     "input": "nums = [2, 7, 3, 9]",
@@ -1120,66 +1075,35 @@ const solutionsData = {
     "space": "O(1)",
     "mistake": "The pivot itself belongs to neither side."
   },
-  "plus-one": {
-    "problem": "The array holds the digits of a big number. Add 1 and return the digits.",
-    "input": "digits = [2, 9, 9]",
-    "output": "[3, 0, 0]",
-    "idea": "Only 9s pass the carry on, so stop at the first digit that is not 9.",
+  "valid-mountain-array": {
+    "problem": "Does the array go strictly up and then strictly down?",
+    "input": "arr = [1, 4, 6, 3]",
+    "output": "true",
+    "idea": "Walk up as far as you can, then walk down. You must finish at the last index.",
     "steps": [
-      "Start at the last digit.",
-      "If it is less than 9, add 1 and return.",
-      "If it is 9, make it 0 and go one place left.",
-      "If every digit was 9, put a 1 in front."
+      "Move right while the next number is larger.",
+      "The peak cannot be the first or the last index.",
+      "Move right while the next number is smaller, and check that you reached the end."
     ],
-    "code": "class Solution {\npublic:\n    vector<int> plusOne(vector<int>& digits) {\n        for (int i = (int)digits.size() - 1; i >= 0; i--) {\n            if (digits[i] < 9) {\n                digits[i]++;\n                return digits;\n            }\n            digits[i] = 0;\n        }\n        digits.insert(digits.begin(), 1);\n        return digits;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1) extra",
-    "mistake": "Test [9, 9]. The answer has one more digit than the input."
-  },
-  "intersection-of-two-arrays": {
-    "problem": "Return the values that appear in both arrays. List each one once.",
-    "input": "nums1 = [4, 9, 4], nums2 = [9, 4, 8]",
-    "output": "[9, 4] in any order",
-    "idea": "Put one array in a set and look up the other one in it.",
-    "steps": [
-      "Make a set from nums1.",
-      "For each value of nums2, check whether it is in the set.",
-      "If it is, add it to the answer and erase it from the set."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> intersection(vector<int>& nums1, vector<int>& nums2) {\n        unordered_set<int> first(nums1.begin(), nums1.end());\n        vector<int> result;\n        for (int value : nums2) {\n            if (first.count(value)) {\n                result.push_back(value);\n                first.erase(value);\n            }\n        }\n        return result;\n    }\n};",
-    "time": "O(n + m)",
-    "space": "O(n)",
-    "mistake": "Erasing after a match keeps each value from being added twice."
-  },
-  "intersection-of-two-arrays-ii": {
-    "problem": "Return the common values, repeated as many times as they appear in both arrays.",
-    "input": "nums1 = [1, 2, 2, 5], nums2 = [2, 2, 2]",
-    "output": "[2, 2]",
-    "idea": "Count the values of one array, then use the counts up with the other.",
-    "steps": [
-      "Count every value of nums1 in a map.",
-      "For each value of nums2, check whether its count is above 0.",
-      "If so, add it to the answer and reduce the count."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> intersect(vector<int>& nums1, vector<int>& nums2) {\n        unordered_map<int, int> count;\n        for (int value : nums1) count[value]++;\n\n        vector<int> result;\n        for (int value : nums2) {\n            if (count[value] > 0) {\n                result.push_back(value);\n                count[value]--;\n            }\n        }\n        return result;\n    }\n};",
-    "time": "O(n + m)",
-    "space": "O(n)",
-    "mistake": "A set is not enough here, because repeats matter."
-  },
-  "sort-array-by-parity": {
-    "problem": "Put all even numbers before all odd numbers. The order inside each part does not matter.",
-    "input": "nums = [3, 8, 5, 6]",
-    "output": "[8, 6, 5, 3]",
-    "idea": "Move every even number to the front in one pass.",
-    "steps": [
-      "Keep an index `place` for the next even number.",
-      "When you meet an even number, swap it into `place`.",
-      "Move `place` forward."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> sortArrayByParity(vector<int>& nums) {\n        int place = 0;\n        for (int i = 0; i < (int)nums.size(); i++) {\n            if (nums[i] % 2 == 0) swap(nums[i], nums[place++]);\n        }\n        return nums;\n    }\n};",
+    "code": "class Solution {\npublic:\n    bool validMountainArray(vector<int>& arr) {\n        int n = arr.size(), i = 0;\n        while (i + 1 < n && arr[i] < arr[i + 1]) i++;\n        if (i == 0 || i == n - 1) return false;\n        while (i + 1 < n && arr[i] > arr[i + 1]) i++;\n        return i == n - 1;\n    }\n};",
     "time": "O(n)",
     "space": "O(1)",
-    "mistake": "This is the same pattern as Move Zeros. Only the condition changes."
+    "mistake": "Two equal neighbours make it false. Use < and >, not <= and >=."
+  },
+  "replace-elements-with-greatest-element-on-right-side": {
+    "problem": "Replace every element with the largest element on its right. The last one becomes -1.",
+    "input": "arr = [9, 2, 7, 4]",
+    "output": "[7, 7, 4, -1]",
+    "idea": "Go from right to left and carry the largest value seen so far.",
+    "steps": [
+      "Start with best = -1.",
+      "From the end, remember the current value.",
+      "Write best in its place, then update best with the remembered value."
+    ],
+    "code": "class Solution {\npublic:\n    vector<int> replaceElements(vector<int>& arr) {\n        int best = -1;\n        for (int i = (int)arr.size() - 1; i >= 0; i--) {\n            int value = arr[i];\n            arr[i] = best;\n            best = max(best, value);\n        }\n        return arr;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Save the old value before you overwrite it. You still need it for best."
   },
   "maximum-product-of-three-numbers": {
     "problem": "Choose three numbers with the largest product.",
@@ -1197,81 +1121,6 @@ const solutionsData = {
     "space": "O(1) extra",
     "mistake": "Two negatives make a positive. Here -9 * -5 * 4 = 180 beats -5 * 1 * 4."
   },
-  "minimum-absolute-difference": {
-    "problem": "Return every pair of numbers whose difference is the smallest possible, in sorted order.",
-    "input": "arr = [8, 3, 5, 10]",
-    "output": "[[3, 5], [8, 10]]",
-    "idea": "After sorting, the closest pairs are always neighbours.",
-    "steps": [
-      "Sort the array.",
-      "Find the smallest difference between neighbours.",
-      "Collect every neighbouring pair with that difference."
-    ],
-    "code": "class Solution {\npublic:\n    vector<vector<int>> minimumAbsDifference(vector<int>& arr) {\n        sort(arr.begin(), arr.end());\n        int best = INT_MAX;\n        vector<vector<int>> result;\n        for (int i = 1; i < (int)arr.size(); i++) {\n            int difference = arr[i] - arr[i - 1];\n            if (difference < best) {\n                best = difference;\n                result.clear();\n            }\n            if (difference == best) result.push_back({arr[i - 1], arr[i]});\n        }\n        return result;\n    }\n};",
-    "time": "O(n log n)",
-    "space": "O(1) extra",
-    "mistake": "Clear the old pairs when you find a smaller difference."
-  },
-  "lucky-numbers-in-a-matrix": {
-    "problem": "A lucky number is the smallest in its row and the largest in its column. Return all of them.",
-    "input": "matrix = [[5, 9], [7, 8]]",
-    "output": "[7]",
-    "idea": "Row minimums that are also column maximums.",
-    "steps": [
-      "For each row, find the column of its smallest value.",
-      "Check whether that value is the largest in its column.",
-      "If it is, add it."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> luckyNumbers(vector<vector<int>>& matrix) {\n        vector<int> result;\n        for (vector<int>& row : matrix) {\n            int col = min_element(row.begin(), row.end()) - row.begin();\n            bool largest = true;\n            for (vector<int>& other : matrix) {\n                if (other[col] > row[col]) largest = false;\n            }\n            if (largest) result.push_back(row[col]);\n        }\n        return result;\n    }\n};",
-    "time": "O(rows * cols)",
-    "space": "O(1) extra",
-    "mistake": "Smallest in the ROW and largest in the COLUMN. It is easy to mix them up."
-  },
-  "summary-ranges": {
-    "problem": "The numbers are sorted and different. Write each run of consecutive numbers as \"start->end\", or as one number.",
-    "input": "nums = [1, 2, 3, 7, 9, 10]",
-    "output": "[\"1->3\", \"7\", \"9->10\"]",
-    "idea": "A range ends exactly where the next number is not current + 1.",
-    "steps": [
-      "Remember where the current range starts.",
-      "Move forward while the next number is exactly one more.",
-      "Write the range, then start a new one."
-    ],
-    "code": "class Solution {\npublic:\n    vector<string> summaryRanges(vector<int>& nums) {\n        vector<string> result;\n        int n = nums.size();\n        for (int i = 0; i < n; i++) {\n            int start = nums[i];\n            while (i + 1 < n && nums[i + 1] - 1 == nums[i]) i++;\n            if (start == nums[i]) result.push_back(to_string(start));\n            else result.push_back(to_string(start) + \"->\" + to_string(nums[i]));\n        }\n        return result;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1) extra",
-    "mistake": "Write nums[i] - 1 == nums[i - 1] rather than nums[i - 1] + 1, which overflows at the largest int."
-  },
-  "pascals-triangle-ii": {
-    "problem": "Return only row number rowIndex (counting from 0) of Pascal's triangle.",
-    "input": "rowIndex = 4",
-    "output": "[1, 4, 6, 4, 1]",
-    "idea": "One row is enough: update it from right to left so that the old values are still there when you need them.",
-    "steps": [
-      "Start with a row of 1s.",
-      "For each new row, go from right to left.",
-      "Add the value on the left to each inner number."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> getRow(int rowIndex) {\n        vector<int> row(rowIndex + 1, 1);\n        for (int i = 2; i <= rowIndex; i++) {\n            for (int j = i - 1; j >= 1; j--) {\n                row[j] += row[j - 1];\n            }\n        }\n        return row;\n    }\n};",
-    "time": "O(rowIndex * rowIndex)",
-    "space": "O(rowIndex)",
-    "mistake": "Go right to left. Left to right uses numbers that are already changed."
-  },
-  "product-of-array-except-self": {
-    "problem": "For each index, return the product of all the other numbers, without using division.",
-    "input": "nums = [2, 3, 5]",
-    "output": "[15, 10, 6]",
-    "idea": "The answer at i is (product of everything on the left) * (product of everything on the right).",
-    "steps": [
-      "First pass, left to right: store the product of the numbers before i.",
-      "Second pass, right to left: multiply by the product of the numbers after i.",
-      "Keep that right product in one variable."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> productExceptSelf(vector<int>& nums) {\n        int n = nums.size();\n        vector<int> result(n, 1);\n\n        int left = 1;\n        for (int i = 0; i < n; i++) {\n            result[i] = left;\n            left *= nums[i];\n        }\n\n        int right = 1;\n        for (int i = n - 1; i >= 0; i--) {\n            result[i] *= right;\n            right *= nums[i];\n        }\n        return result;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1) extra",
-    "mistake": "Write the answer first and update the running product after it, or the number itself gets included."
-  },
   "h-index": {
     "problem": "Find the largest h such that at least h papers have h or more citations each.",
     "input": "citations = [6, 2, 5, 1, 4]",
@@ -1286,6 +1135,36 @@ const solutionsData = {
     "time": "O(n log n)",
     "space": "O(1) extra",
     "mistake": "Compare with h + 1, because index 0 is the first paper."
+  },
+  "pairs-of-songs-with-total-durations-divisible-by-60": {
+    "problem": "Count the pairs of songs whose total time is divisible by 60.",
+    "input": "time = [30, 20, 150, 100, 40]",
+    "output": "3",
+    "idea": "Only the remainder by 60 matters. A song with remainder r needs one with 60 - r.",
+    "steps": [
+      "Keep a count of each remainder seen so far.",
+      "For a song, add the count of remainder (60 - r) % 60.",
+      "Then count this song's own remainder."
+    ],
+    "code": "class Solution {\npublic:\n    int numPairsDivisibleBy60(vector<int>& time) {\n        int seen[60] = {0}, pairs = 0;\n        for (int t : time) {\n            int r = t % 60;\n            pairs += seen[(60 - r) % 60];\n            seen[r]++;\n        }\n        return pairs;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Remainder 0 needs another 0, not 60. The extra % 60 handles it."
+  },
+  "k-diff-pairs-in-an-array": {
+    "problem": "Count the different pairs of values whose difference is exactly k.",
+    "input": "nums = [3, 1, 4, 1, 5], k = 2",
+    "output": "2",
+    "idea": "Count each value. Then for each different value, look for value + k.",
+    "steps": [
+      "Put the counts in a map.",
+      "If k is 0, count the values that appear at least twice.",
+      "Otherwise count the values where value + k also exists."
+    ],
+    "code": "class Solution {\npublic:\n    int findPairs(vector<int>& nums, int k) {\n        unordered_map<int, int> count;\n        for (int value : nums) count[value]++;\n        int pairs = 0;\n        for (auto& [value, times] : count) {\n            if (k == 0) pairs += times > 1;\n            else pairs += count.count(value + k);\n        }\n        return pairs;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(n)",
+    "mistake": "k = 0 is a separate case, because every value would find itself."
   },
   "increasing-triplet-subsequence": {
     "problem": "Are there three numbers, in order from left to right, where each is larger than the one before?",
@@ -1303,110 +1182,185 @@ const solutionsData = {
     "space": "O(1)",
     "mistake": "Use <=, or equal numbers are counted as increasing."
   },
-  "length-of-last-word": {
-    "problem": "Return the length of the last word. There may be spaces after it.",
-    "input": "s = \"learn to code  \"",
-    "output": "4",
-    "idea": "Start from the end. You never need to look at the other words.",
+  "shortest-unsorted-continuous-subarray": {
+    "problem": "Find the length of the shortest part that you must sort to make the whole array sorted.",
+    "input": "nums = [2, 6, 4, 8, 10, 9, 15]",
+    "output": "5",
+    "idea": "A number is out of place if something larger is before it or something smaller is after it.",
     "steps": [
-      "Skip the spaces at the end.",
-      "Count letters until the next space or the start of the string.",
-      "Return the count."
+      "From the left, keep the maximum. The last number below it is the right end.",
+      "From the right, keep the minimum. The last number above it is the left end.",
+      "Return the length between the two ends."
     ],
-    "code": "class Solution {\npublic:\n    int lengthOfLastWord(string s) {\n        int i = (int)s.size() - 1, length = 0;\n        while (i >= 0 && s[i] == ' ') i--;\n        while (i >= 0 && s[i] != ' ') {\n            length++;\n            i--;\n        }\n        return length;\n    }\n};",
+    "code": "class Solution {\npublic:\n    int findUnsortedSubarray(vector<int>& nums) {\n        int n = nums.size(), start = 0, end = -1;\n        int largest = nums[0], smallest = nums[n - 1];\n        for (int i = 0; i < n; i++) {\n            if (nums[i] < largest) end = i;\n            else largest = nums[i];\n            int j = n - 1 - i;\n            if (nums[j] > smallest) start = j;\n            else smallest = nums[j];\n        }\n        return end - start + 1;\n    }\n};",
     "time": "O(n)",
     "space": "O(1)",
-    "mistake": "Check i >= 0 before reading s[i]."
+    "mistake": "If the array is already sorted the answer is 0. Starting with end = -1 and start = 0 gives that."
   },
-  "defanging-an-ip-address": {
-    "problem": "Replace every \".\" in the address with \"[.]\".",
-    "input": "address = \"10.0.4.1\"",
-    "output": "\"10[.]0[.]4[.]1\"",
-    "idea": "Build a new string and write [.] whenever you meet a dot.",
+  "longest-mountain-in-array": {
+    "problem": "Find the length of the longest part that goes strictly up and then strictly down.",
+    "input": "arr = [2, 1, 4, 7, 3, 2, 5]",
+    "output": "5",
+    "idea": "Count the steps up and the steps down. A mountain needs at least one of each.",
     "steps": [
-      "Start with an empty string.",
-      "Go through the address one character at a time.",
-      "Add \"[.]\" for a dot and the character itself otherwise."
+      "Reset both counts when numbers are equal, or when you go up after going down.",
+      "Add one to up or down for each step.",
+      "If both are above 0, the length is up + down + 1."
     ],
-    "code": "class Solution {\npublic:\n    string defangIPaddr(string address) {\n        string result;\n        for (char c : address) {\n            if (c == '.') result += \"[.]\";\n            else result += c;\n        }\n        return result;\n    }\n};",
+    "code": "class Solution {\npublic:\n    int longestMountain(vector<int>& arr) {\n        int best = 0, up = 0, down = 0;\n        for (int i = 1; i < (int)arr.size(); i++) {\n            if (arr[i] == arr[i - 1] || (down > 0 && arr[i] > arr[i - 1])) up = down = 0;\n            if (arr[i] > arr[i - 1]) up++;\n            if (arr[i] < arr[i - 1]) down++;\n            if (up > 0 && down > 0) best = max(best, up + down + 1);\n        }\n        return best;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Going up only, or down only, is not a mountain."
+  },
+  "car-pooling": {
+    "problem": "A car drives one way. Can it carry every trip [passengers, from, to] without passing its capacity?",
+    "input": "trips = [[2,1,5],[3,3,7]], capacity = 4",
+    "output": "false",
+    "idea": "Write only the changes: people get in at from and get out at to. Then add up along the road.",
+    "steps": [
+      "Make an array of changes for the stops 0 to 1000.",
+      "Add passengers at from and subtract them at to.",
+      "Walk along the stops and check that the total never passes capacity."
+    ],
+    "code": "class Solution {\npublic:\n    bool carPooling(vector<vector<int>>& trips, int capacity) {\n        vector<int> change(1001, 0);\n        for (auto& trip : trips) {\n            change[trip[1]] += trip[0];\n            change[trip[2]] -= trip[0];\n        }\n        int inside = 0;\n        for (int c : change) {\n            inside += c;\n            if (inside > capacity) return false;\n        }\n        return true;\n    }\n};",
+    "time": "O(n + 1001)",
+    "space": "O(1001)",
+    "mistake": "Passengers leave at `to`, so the seat is free for someone who gets in there."
+  },
+  "contiguous-array": {
+    "problem": "Find the longest part of a 0/1 array that has as many 0s as 1s.",
+    "input": "nums = [0, 1, 1, 0, 1]",
+    "output": "4",
+    "idea": "Count a 0 as -1 and a 1 as +1. If the same sum comes back, the part between has sum 0.",
+    "steps": [
+      "Store the first index where each sum appears. Sum 0 appears at index -1.",
+      "Update the sum for each number.",
+      "If the sum was seen, the length is i minus its first index. Otherwise store i."
+    ],
+    "code": "class Solution {\npublic:\n    int findMaxLength(vector<int>& nums) {\n        unordered_map<int, int> first;\n        first[0] = -1;\n        int sum = 0, best = 0;\n        for (int i = 0; i < (int)nums.size(); i++) {\n            sum += nums[i] == 1 ? 1 : -1;\n            if (first.count(sum)) best = max(best, i - first[sum]);\n            else first[sum] = i;\n        }\n        return best;\n    }\n};",
     "time": "O(n)",
     "space": "O(n)",
-    "mistake": "Build a new string. Inserting into the string while looping over it is confusing."
+    "mistake": "Never overwrite the first index of a sum. The earliest one gives the longest part."
   },
-  "percentage-of-letter-in-string": {
-    "problem": "What percentage of the characters equal the given letter? Round down.",
-    "input": "s = \"banana\", letter = 'a'",
-    "output": "50",
-    "idea": "Count the letter, multiply by 100 first, then divide.",
+  "maximum-sum-circular-subarray": {
+    "problem": "The array is a circle. Find the largest sum of a non-empty part.",
+    "input": "nums = [5, -3, 5]",
+    "output": "10",
+    "idea": "The best part is either a normal one, or everything except the worst middle part.",
     "steps": [
-      "Count how often the letter appears.",
-      "Multiply the count by 100.",
-      "Divide by the length of the string."
+      "Run Kadane for the maximum sum and also for the minimum sum.",
+      "Keep the total too.",
+      "Return the larger of max and total - min."
     ],
-    "code": "class Solution {\npublic:\n    int percentageLetter(string s, char letter) {\n        int count = 0;\n        for (char c : s) {\n            if (c == letter) count++;\n        }\n        return count * 100 / (int)s.size();\n    }\n};",
+    "code": "class Solution {\npublic:\n    int maxSubarraySumCircular(vector<int>& nums) {\n        int total = 0, high = 0, low = 0;\n        int best = nums[0], worst = nums[0];\n        for (int value : nums) {\n            high = max(high + value, value);\n            low = min(low + value, value);\n            best = max(best, high);\n            worst = min(worst, low);\n            total += value;\n        }\n        return best < 0 ? best : max(best, total - worst);\n    }\n};",
     "time": "O(n)",
     "space": "O(1)",
-    "mistake": "Multiply before dividing. In integer division 3 / 6 is 0."
+    "mistake": "If every number is negative, total - min would be an empty part. Return max in that case."
   },
-  "maximum-number-of-words-found-in-sentences": {
-    "problem": "Return the largest number of words in any one sentence.",
-    "input": "sentences = [\"we code\", \"practice every single day\"]",
+  "minimum-number-of-arrows-to-burst-balloons": {
+    "problem": "Each balloon covers [start, end]. Find the fewest vertical arrows that burst them all.",
+    "input": "points = [[10,16],[2,8],[1,6],[7,12]]",
+    "output": "2",
+    "idea": "Sort by end. Shoot at the first end, because that arrow bursts the most without missing this balloon.",
+    "steps": [
+      "Sort the balloons by their end.",
+      "Shoot at the end of the first one.",
+      "When a balloon starts after the last arrow, shoot a new arrow at its end."
+    ],
+    "code": "class Solution {\npublic:\n    int findMinArrowShots(vector<vector<int>>& points) {\n        sort(points.begin(), points.end(), [](const vector<int>& a, const vector<int>& b) {\n            return a[1] < b[1];\n        });\n        int arrows = 1, arrow = points[0][1];\n        for (auto& p : points) {\n            if (p[0] > arrow) {\n                arrows++;\n                arrow = p[1];\n            }\n        }\n        return arrows;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(log n)",
+    "mistake": "Touching balloons share an arrow, so start a new one only when start > arrow, not >=."
+  },
+  "put-marbles-in-bags": {
+    "problem": "Split the marbles in order into k bags. A bag costs its first plus its last weight. Return the largest total minus the smallest total.",
+    "input": "weights = [1, 3, 5, 1], k = 2",
     "output": "4",
-    "idea": "Words = spaces + 1; keep the largest.",
+    "idea": "Each cut adds the two neighbours at that place. The first and last marble always count, so they cancel.",
     "steps": [
-      "In each sentence, count the spaces.",
-      "Words = spaces + 1.",
-      "Keep the largest."
+      "Make a list of the sums of every two neighbours.",
+      "Sort it.",
+      "Add the k - 1 largest and subtract the k - 1 smallest."
     ],
-    "code": "class Solution {\npublic:\n    int mostWordsFound(vector<string>& sentences) {\n        int best = 0;\n        for (string& sentence : sentences) {\n            int words = 1;\n            for (char c : sentence) {\n                if (c == ' ') words++;\n            }\n            best = max(best, words);\n        }\n        return best;\n    }\n};",
-    "time": "O(total characters)",
-    "space": "O(1)",
-    "mistake": "This works because words are separated by exactly one space."
+    "code": "class Solution {\npublic:\n    long long putMarbles(vector<int>& weights, int k) {\n        vector<int> cuts;\n        for (int i = 1; i < (int)weights.size(); i++) cuts.push_back(weights[i - 1] + weights[i]);\n        sort(cuts.begin(), cuts.end());\n        long long difference = 0;\n        for (int i = 0; i < k - 1; i++) {\n            difference += cuts[cuts.size() - 1 - i] - cuts[i];\n        }\n        return difference;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(n)",
+    "mistake": "k bags need k - 1 cuts, not k. The answer can pass int, so use long long."
   },
-  "reverse-vowels-of-a-string": {
-    "problem": "Reverse only the vowels. Every other letter stays where it is.",
-    "input": "s = \"computer\"",
-    "output": "\"cemputor\"",
-    "idea": "The same as reversing a string, but each index jumps over letters that are not vowels.",
+  "minimum-number-of-increments-on-subarrays-to-form-a-target-array": {
+    "problem": "Start with all zeros. One step adds 1 to every element of any subarray. Find the fewest steps to reach target.",
+    "input": "target = [3, 1, 2]",
+    "output": "4",
+    "idea": "Going up from the left neighbour needs new steps. Going down needs none.",
     "steps": [
-      "Put one index at each end.",
-      "Move each one until it stands on a vowel.",
-      "Swap them and move both inwards."
+      "The first element needs target[0] steps.",
+      "For each next element, add the increase from the one before it.",
+      "If it does not increase, add nothing."
     ],
-    "code": "class Solution {\npublic:\n    bool isVowel(char c) {\n        return string(\"aeiouAEIOU\").find(c) != string::npos;\n    }\n\n    string reverseVowels(string s) {\n        int left = 0, right = (int)s.size() - 1;\n        while (left < right) {\n            while (left < right && !isVowel(s[left])) left++;\n            while (left < right && !isVowel(s[right])) right--;\n            swap(s[left], s[right]);\n            left++;\n            right--;\n        }\n        return s;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1) extra",
-    "mistake": "Capital vowels count too."
-  },
-  "reverse-string-ii": {
-    "problem": "Take blocks of 2k characters and reverse only the first k characters of each block.",
-    "input": "s = \"abcdefg\", k = 2",
-    "output": "\"bacdfeg\"",
-    "idea": "Jump 2k at a time and reverse only the first k of each block.",
-    "steps": [
-      "Jump through the string in steps of 2k.",
-      "Reverse from i to i + k.",
-      "If fewer than k characters are left, reverse all of them."
-    ],
-    "code": "class Solution {\npublic:\n    string reverseStr(string s, int k) {\n        int n = s.size();\n        for (int i = 0; i < n; i += 2 * k) {\n            reverse(s.begin() + i, s.begin() + min(i + k, n));\n        }\n        return s;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1) extra",
-    "mistake": "Use min(i + k, n) for the end, or you go past the string."
-  },
-  "excel-sheet-column-number": {
-    "problem": "Convert an Excel column name to its number: A = 1, Z = 26, AA = 27.",
-    "input": "columnTitle = \"BC\"",
-    "output": "55",
-    "idea": "Read it like a normal number, but in base 26 with letters worth 1 to 26.",
-    "steps": [
-      "Start with 0.",
-      "For each letter, multiply the result by 26.",
-      "Add the letter's value (A = 1)."
-    ],
-    "code": "class Solution {\npublic:\n    int titleToNumber(string columnTitle) {\n        int result = 0;\n        for (char c : columnTitle) {\n            result = result * 26 + (c - 'A' + 1);\n        }\n        return result;\n    }\n};",
+    "code": "class Solution {\npublic:\n    int minNumberOperations(vector<int>& target) {\n        int steps = target[0];\n        for (int i = 1; i < (int)target.size(); i++) {\n            steps += max(0, target[i] - target[i - 1]);\n        }\n        return steps;\n    }\n};",
     "time": "O(n)",
     "space": "O(1)",
-    "mistake": "A is 1 and not 0, so use c - 'A' + 1."
+    "mistake": "You do not need to simulate anything. Only the increases count."
+  },
+  "count-subarrays-with-fixed-bounds": {
+    "problem": "Count the subarrays whose minimum is minK and whose maximum is maxK.",
+    "input": "nums = [1, 3, 5, 2, 7, 5], minK = 1, maxK = 5",
+    "output": "2",
+    "idea": "For each right end, only three positions matter: the last minK, the last maxK, and the last bad number.",
+    "steps": [
+      "Update the last position of minK, of maxK, and of any number outside the range.",
+      "A valid start is after the bad number and not after the earlier of the other two.",
+      "Add that many starts, if it is above 0."
+    ],
+    "code": "class Solution {\npublic:\n    long long countSubarrays(vector<int>& nums, int minK, int maxK) {\n        long long total = 0;\n        int lastMin = -1, lastMax = -1, lastBad = -1;\n        for (int i = 0; i < (int)nums.size(); i++) {\n            if (nums[i] < minK || nums[i] > maxK) lastBad = i;\n            if (nums[i] == minK) lastMin = i;\n            if (nums[i] == maxK) lastMax = i;\n            total += max(0, min(lastMin, lastMax) - lastBad);\n        }\n        return total;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "minK and maxK can be the same number, so use two separate ifs and not else."
+  },
+  "minimum-number-of-taps-to-open-to-water-a-garden": {
+    "problem": "The garden is from 0 to n. Tap i waters i - ranges[i] to i + ranges[i]. Find the fewest taps, or -1.",
+    "input": "n = 5, ranges = [3, 4, 1, 1, 0, 0]",
+    "output": "1",
+    "idea": "It is Jump Game II. For each start point, keep how far right one tap can water.",
+    "steps": [
+      "For each tap, store its right end at its left start.",
+      "Walk from 0 and keep the farthest reach.",
+      "When you pass the end of the current tap, open one more and move the end to the farthest reach."
+    ],
+    "code": "class Solution {\npublic:\n    int minTaps(int n, vector<int>& ranges) {\n        vector<int> reach(n + 1, 0);\n        for (int i = 0; i <= n; i++) {\n            int left = max(0, i - ranges[i]);\n            reach[left] = max(reach[left], min(n, i + ranges[i]));\n        }\n        int taps = 0, end = 0, farthest = 0;\n        for (int i = 0; i < n; i++) {\n            farthest = max(farthest, reach[i]);\n            if (i == end) {\n                if (farthest <= i) return -1;\n                taps++;\n                end = farthest;\n            }\n        }\n        return taps;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(n)",
+    "mistake": "If the farthest reach is still the current place, there is a dry gap. Return -1."
+  },
+  "minimum-cost-to-make-array-equal": {
+    "problem": "Changing nums[i] by 1 costs cost[i]. Find the smallest cost to make all numbers equal.",
+    "input": "nums = [1, 3, 5, 2], cost = [2, 3, 1, 14]",
+    "output": "8",
+    "idea": "The best target is the weighted median: the value where half of the total cost is reached.",
+    "steps": [
+      "Pair each number with its cost and sort.",
+      "Add up the costs until you reach half of the total. That number is the target.",
+      "Add the cost of moving every number to the target."
+    ],
+    "code": "class Solution {\npublic:\n    long long minCost(vector<int>& nums, vector<int>& cost) {\n        vector<pair<int, int>> items;\n        long long total = 0, sum = 0, answer = 0;\n        for (int i = 0; i < (int)nums.size(); i++) {\n            items.push_back({nums[i], cost[i]});\n            total += cost[i];\n        }\n        sort(items.begin(), items.end());\n        int target = 0;\n        for (auto& [value, c] : items) {\n            sum += c;\n            target = value;\n            if (sum * 2 >= total) break;\n        }\n        for (auto& [value, c] : items) answer += 1LL * abs(value - target) * c;\n        return answer;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(n)",
+    "mistake": "It is the median by cost, not the normal median or the average."
+  },
+  "add-binary": {
+    "problem": "Add two binary numbers given as strings.",
+    "input": "a = \"110\", b = \"11\"",
+    "output": "\"1001\"",
+    "idea": "Add from the right with a carry, the same as normal addition but in base 2.",
+    "steps": [
+      "Start from the last digit of both strings with carry = 0.",
+      "sum = both digits + carry; write sum % 2 and carry sum / 2.",
+      "Continue until both strings and the carry are finished, then reverse."
+    ],
+    "code": "class Solution {\npublic:\n    string addBinary(string a, string b) {\n        int i = (int)a.size() - 1, j = (int)b.size() - 1, carry = 0;\n        string result;\n        while (i >= 0 || j >= 0 || carry > 0) {\n            int sum = carry;\n            if (i >= 0) sum += a[i--] - '0';\n            if (j >= 0) sum += b[j--] - '0';\n            result += char('0' + sum % 2);\n            carry = sum / 2;\n        }\n        reverse(result.begin(), result.end());\n        return result;\n    }\n};",
+    "time": "O(max(n, m))",
+    "space": "O(max(n, m))",
+    "mistake": "Do not convert to int. The strings can be thousands of digits long."
   },
   "excel-sheet-column-title": {
     "problem": "Convert a column number to its Excel name: 1 = A, 26 = Z, 27 = AA.",
@@ -1424,6 +1378,20 @@ const solutionsData = {
     "space": "O(1) extra",
     "mistake": "Test 26. Without the \"minus 1\" step you get a wrong letter instead of Z."
   },
+  "split-a-string-in-balanced-strings": {
+    "problem": "Split the string into the most parts that each have as many L as R.",
+    "input": "s = \"RLRRLLRL\"",
+    "output": "3",
+    "idea": "Cut as soon as the counts are equal. Waiting never gives more parts.",
+    "steps": [
+      "Add 1 for L and subtract 1 for R.",
+      "Each time the balance is 0, count one part."
+    ],
+    "code": "class Solution {\npublic:\n    int balancedStringSplit(string s) {\n        int balance = 0, parts = 0;\n        for (char c : s) {\n            balance += c == 'L' ? 1 : -1;\n            if (balance == 0) parts++;\n        }\n        return parts;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "You do not need to build the parts. Counting the zeros is enough."
+  },
   "word-pattern": {
     "problem": "Does each letter of the pattern match exactly one word, and each word exactly one letter?",
     "input": "pattern = \"abba\", s = \"red blue blue red\"",
@@ -1439,110 +1407,20 @@ const solutionsData = {
     "space": "O(n)",
     "mistake": "Check words -> letters too. \"ab\" with \"dog dog\" must be false."
   },
-  "find-the-index-of-the-first-occurrence-in-a-string": {
-    "problem": "Return the first index where needle starts inside haystack, or -1.",
-    "input": "haystack = \"practice\", needle = \"act\"",
-    "output": "2",
-    "idea": "Try every starting place and compare letter by letter. KMP makes this faster, but learn this version first.",
+  "remove-all-adjacent-duplicates-in-string": {
+    "problem": "Keep removing two equal letters that are next to each other. Return what is left.",
+    "input": "s = \"abccbx\"",
+    "output": "\"ax\"",
+    "idea": "Build the answer like a stack: a letter equal to the last one removes it.",
     "steps": [
-      "Try each start from 0 to n - m.",
-      "Compare the letters one by one.",
-      "If all m letters match, return the start."
+      "Start with an empty answer.",
+      "If the letter equals the last letter of the answer, remove that one.",
+      "Otherwise add the letter."
     ],
-    "code": "class Solution {\npublic:\n    int strStr(string haystack, string needle) {\n        int n = haystack.size(), m = needle.size();\n        for (int start = 0; start + m <= n; start++) {\n            int matched = 0;\n            while (matched < m && haystack[start + matched] == needle[matched]) matched++;\n            if (matched == m) return start;\n        }\n        return -1;\n    }\n};",
-    "time": "O(n * m)",
-    "space": "O(1)",
-    "mistake": "Stop at n - m. After that, needle no longer fits."
-  },
-  "sort-the-people": {
-    "problem": "Return the names ordered from the tallest person to the shortest.",
-    "input": "names = [\"Ravi\", \"Anu\", \"Sam\"], heights = [170, 182, 165]",
-    "output": "[\"Anu\", \"Ravi\", \"Sam\"]",
-    "idea": "Keep each name attached to its height while sorting.",
-    "steps": [
-      "Put each (height, name) in a pair.",
-      "Sort the pairs from largest to smallest.",
-      "Take out the names."
-    ],
-    "code": "class Solution {\npublic:\n    vector<string> sortPeople(vector<string>& names, vector<int>& heights) {\n        vector<pair<int, string>> people;\n        for (int i = 0; i < (int)names.size(); i++) {\n            people.push_back({heights[i], names[i]});\n        }\n        sort(people.rbegin(), people.rend());\n\n        vector<string> result;\n        for (auto& person : people) result.push_back(person.second);\n        return result;\n    }\n};",
-    "time": "O(n log n)",
+    "code": "class Solution {\npublic:\n    string removeDuplicates(string s) {\n        string kept;\n        for (char c : s) {\n            if (!kept.empty() && kept.back() == c) kept.pop_back();\n            else kept.push_back(c);\n        }\n        return kept;\n    }\n};",
+    "time": "O(n)",
     "space": "O(n)",
-    "mistake": "A pair is sorted by its first value, so put the height first."
-  },
-  "buddy-strings": {
-    "problem": "Can you swap exactly two letters of s to get goal?",
-    "input": "s = \"code\", goal = \"cedo\"",
-    "output": "true",
-    "idea": "Exactly two mismatches that cross-match, or equal strings with a repeated letter.",
-    "steps": [
-      "The lengths must match.",
-      "If the strings are equal, you need a repeated letter to swap with itself.",
-      "Otherwise there must be exactly two different positions, and they must cross-match."
-    ],
-    "code": "class Solution {\npublic:\n    bool buddyStrings(string s, string goal) {\n        if (s.size() != goal.size()) return false;\n        if (s == goal) {\n            set<char> letters(s.begin(), s.end());\n            return letters.size() < s.size(); // some letter repeats\n        }\n\n        vector<int> different;\n        for (int i = 0; i < (int)s.size(); i++) {\n            if (s[i] != goal[i]) different.push_back(i);\n        }\n        return different.size() == 2\n            && s[different[0]] == goal[different[1]]\n            && s[different[1]] == goal[different[0]];\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "The swap must happen. \"ab\" and \"ab\" is false, but \"aa\" and \"aa\" is true."
-  },
-  "minimum-changes-to-make-alternating-binary-string": {
-    "problem": "Fewest characters to change so that no two neighbours are equal.",
-    "input": "s = \"1101\"",
-    "output": "1",
-    "idea": "Compare with 0101...; the other pattern needs n minus that many changes.",
-    "steps": [
-      "Only two results are possible: 0101... and 1010...",
-      "Count the changes needed for 0101...",
-      "The other pattern needs n minus that many; return the smaller."
-    ],
-    "code": "class Solution {\npublic:\n    int minOperations(string s) {\n        int changes = 0, n = s.size();\n        for (int i = 0; i < n; i++) {\n            if (s[i] - '0' != i % 2) changes++;\n        }\n        return min(changes, n - changes);\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "Position i of 0101... should be '0' when i is even and '1' when i is odd."
-  },
-  "check-if-binary-string-has-at-most-one-segment-of-ones": {
-    "problem": "The string starts with 1. Are all its 1s together in one block?",
-    "input": "s = \"1101\"",
-    "output": "false",
-    "idea": "Once the ones stop, they must never start again.",
-    "steps": [
-      "The string starts inside a block of 1s.",
-      "Once a 0 appears, that block is over.",
-      "A second block would show up as \"01\" somewhere."
-    ],
-    "code": "class Solution {\npublic:\n    bool checkOnesSegment(string s) {\n        return s.find(\"01\") == string::npos;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "This works because the string always starts with 1."
-  },
-  "count-vowel-substrings-of-a-string": {
-    "problem": "Count the substrings that contain only vowels and have all five vowels at least once.",
-    "input": "word = \"aeioub\"",
-    "output": "1",
-    "idea": "Start at every index, stop at a consonant, count when all five vowels are present.",
-    "steps": [
-      "Start a substring at every index.",
-      "Extend it to the right and stop at the first consonant.",
-      "Keep the vowels in a set; when it has 5, count this substring."
-    ],
-    "code": "class Solution {\npublic:\n    int countVowelSubstrings(string word) {\n        int total = 0;\n        for (int start = 0; start < (int)word.size(); start++) {\n            set<char> vowels;\n            for (int end = start; end < (int)word.size(); end++) {\n                char c = word[end];\n                if (c != 'a' && c != 'e' && c != 'i' && c != 'o' && c != 'u') break;\n                vowels.insert(c);\n                if (vowels.size() == 5) total++;\n            }\n        }\n        return total;\n    }\n};",
-    "time": "O(n * n)",
-    "space": "O(1)",
-    "mistake": "Keep extending after you reach 5 vowels. \"aeiouu\" has 2 valid substrings."
-  },
-  "add-binary": {
-    "problem": "Add two binary numbers given as strings.",
-    "input": "a = \"110\", b = \"11\"",
-    "output": "\"1001\"",
-    "idea": "Add from the right with a carry, the same as normal addition but in base 2.",
-    "steps": [
-      "Start from the last digit of both strings with carry = 0.",
-      "sum = both digits + carry; write sum % 2 and carry sum / 2.",
-      "Continue until both strings and the carry are finished, then reverse."
-    ],
-    "code": "class Solution {\npublic:\n    string addBinary(string a, string b) {\n        int i = (int)a.size() - 1, j = (int)b.size() - 1, carry = 0;\n        string result;\n        while (i >= 0 || j >= 0 || carry > 0) {\n            int sum = carry;\n            if (i >= 0) sum += a[i--] - '0';\n            if (j >= 0) sum += b[j--] - '0';\n            result += char('0' + sum % 2);\n            carry = sum / 2;\n        }\n        reverse(result.begin(), result.end());\n        return result;\n    }\n};",
-    "time": "O(max(n, m))",
-    "space": "O(max(n, m))",
-    "mistake": "Do not convert to int. The strings can be thousands of digits long."
+    "mistake": "Check that the answer is not empty before you read its last letter."
   },
   "integer-to-roman": {
     "problem": "Convert a number from 1 to 3999 to a Roman numeral.",
@@ -1574,21 +1452,244 @@ const solutionsData = {
     "space": "O(1)",
     "mistake": "\"1.0\" and \"1\" are equal, and \"01\" equals \"1\"."
   },
-  "multiply-strings": {
-    "problem": "Multiply two big numbers given as strings, without converting them to int.",
-    "input": "num1 = \"24\", num2 = \"15\"",
-    "output": "\"360\"",
-    "idea": "Do it as on paper: digit i times digit j lands in places i + j and i + j + 1.",
+  "minimum-time-difference": {
+    "problem": "Given times as \"HH:MM\", find the smallest difference in minutes between any two.",
+    "input": "timePoints = [\"23:50\", \"00:10\", \"12:00\"]",
+    "output": "20",
+    "idea": "Turn the times into minutes and sort. Only neighbours matter, plus the last with the first.",
     "steps": [
-      "Make an array of n + m zeros for the digits.",
-      "Multiply every pair of digits from right to left and add to place i + j + 1.",
-      "Carry the tens into place i + j.",
-      "Skip leading zeros when you build the answer."
+      "Change each time to minutes after midnight.",
+      "Sort them and check each pair of neighbours.",
+      "Also check from the last time, past midnight, to the first."
     ],
-    "code": "class Solution {\npublic:\n    string multiply(string num1, string num2) {\n        if (num1 == \"0\" || num2 == \"0\") return \"0\";\n        int n = num1.size(), m = num2.size();\n        vector<int> digits(n + m, 0);\n        for (int i = n - 1; i >= 0; i--) {\n            for (int j = m - 1; j >= 0; j--) {\n                int sum = (num1[i] - '0') * (num2[j] - '0') + digits[i + j + 1];\n                digits[i + j + 1] = sum % 10;\n                digits[i + j] += sum / 10;\n            }\n        }\n\n        string result;\n        for (int d : digits) {\n            if (result.empty() && d == 0) continue; // leading zero\n            result += char('0' + d);\n        }\n        return result;\n    }\n};",
+    "code": "class Solution {\npublic:\n    int findMinDifference(vector<string>& timePoints) {\n        vector<int> minutes;\n        for (string& t : timePoints) {\n            minutes.push_back(stoi(t.substr(0, 2)) * 60 + stoi(t.substr(3)));\n        }\n        sort(minutes.begin(), minutes.end());\n        int best = minutes[0] + 1440 - minutes.back();\n        for (int i = 1; i < (int)minutes.size(); i++) {\n            best = min(best, minutes[i] - minutes[i - 1]);\n        }\n        return best;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(n)",
+    "mistake": "Do not forget midnight. 23:50 and 00:10 are 20 minutes apart."
+  },
+  "optimal-partition-of-string": {
+    "problem": "Split the string into the fewest parts so that no letter repeats inside a part.",
+    "input": "s = \"abacaba\"",
+    "output": "4",
+    "idea": "Make each part as long as you can. Start a new one only when a letter repeats.",
+    "steps": [
+      "Keep the letters of the current part.",
+      "If the letter is already there, start a new part and clear them.",
+      "Add the letter to the current part."
+    ],
+    "code": "class Solution {\npublic:\n    int partitionString(string s) {\n        int parts = 1;\n        vector<bool> used(26, false);\n        for (char c : s) {\n            if (used[c - 'a']) {\n                parts++;\n                fill(used.begin(), used.end(), false);\n            }\n            used[c - 'a'] = true;\n        }\n        return parts;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Start the count at 1. The last part has no repeat after it to count it."
+  },
+  "partition-labels": {
+    "problem": "Split the string into the most parts so that each letter appears in only one part. Return their lengths.",
+    "input": "s = \"abacdc\"",
+    "output": "[3, 3]",
+    "idea": "A part must reach the last position of every letter inside it.",
+    "steps": [
+      "Store the last position of each letter.",
+      "Walk through and keep the farthest last position.",
+      "When you reach it, close the part."
+    ],
+    "code": "class Solution {\npublic:\n    vector<int> partitionLabels(string s) {\n        int last[26] = {0};\n        for (int i = 0; i < (int)s.size(); i++) last[s[i] - 'a'] = i;\n        vector<int> sizes;\n        int start = 0, end = 0;\n        for (int i = 0; i < (int)s.size(); i++) {\n            end = max(end, last[s[i] - 'a']);\n            if (i == end) {\n                sizes.push_back(end - start + 1);\n                start = i + 1;\n            }\n        }\n        return sizes;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Update the end before you compare it with i."
+  },
+  "remove-all-occurrences-of-a-substring": {
+    "problem": "Keep removing the leftmost copy of part from s until none is left.",
+    "input": "s = \"daabcbaabcbc\", part = \"abc\"",
+    "output": "\"dab\"",
+    "idea": "Build the answer letter by letter. Check only whether it now ends with part.",
+    "steps": [
+      "Add the next letter to the answer.",
+      "If the last letters equal part, remove them.",
+      "Go on to the end."
+    ],
+    "code": "class Solution {\npublic:\n    string removeOccurrences(string s, string part) {\n        string kept;\n        int m = part.size();\n        for (char c : s) {\n            kept.push_back(c);\n            int start = (int)kept.size() - m;\n            if (start >= 0 && kept.compare(start, m, part) == 0) kept.resize(start);\n        }\n        return kept;\n    }\n};",
     "time": "O(n * m)",
-    "space": "O(n + m)",
-    "mistake": "Handle \"0\" at the start, or the answer becomes an empty string."
+    "space": "O(n)",
+    "mistake": "Removing a copy can join the two sides into a new copy. The build-up catches that."
+  },
+  "validate-ip-address": {
+    "problem": "Return \"IPv4\", \"IPv6\" or \"Neither\" for the text.",
+    "input": "queryIP = \"192.0.2.10\"",
+    "output": "\"IPv4\"",
+    "idea": "Split it into pieces, then check each piece with the rules of its type.",
+    "steps": [
+      "If there is a dot, split by dots: exactly 4 numbers from 0 to 255 with no leading zero.",
+      "If there is a colon, split by colons: exactly 8 pieces of 1 to 4 hex digits.",
+      "Otherwise return \"Neither\"."
+    ],
+    "code": "class Solution {\npublic:\n    vector<string> split(const string& text, char mark) {\n        vector<string> pieces(1);\n        for (char c : text) {\n            if (c == mark) pieces.push_back(\"\");\n            else pieces.back() += c;\n        }\n        return pieces;\n    }\n    bool isV4(const string& p) {\n        if (p.empty() || p.size() > 3 || (p.size() > 1 && p[0] == '0')) return false;\n        for (char c : p) if (!isdigit(c)) return false;\n        return stoi(p) <= 255;\n    }\n    bool isV6(const string& p) {\n        if (p.empty() || p.size() > 4) return false;\n        for (char c : p) if (!isxdigit(c)) return false;\n        return true;\n    }\n    string validIPAddress(string queryIP) {\n        bool v4 = queryIP.find('.') != string::npos;\n        vector<string> pieces = split(queryIP, v4 ? '.' : ':');\n        if (pieces.size() != (v4 ? 4u : 8u)) return \"Neither\";\n        for (string& p : pieces) {\n            if (v4 ? !isV4(p) : !isV6(p)) return \"Neither\";\n        }\n        return v4 ? \"IPv4\" : \"IPv6\";\n    }\n};",
+    "time": "O(n)",
+    "space": "O(n)",
+    "mistake": "A dot or colon at the end makes an empty last piece. It must be found as wrong."
+  },
+  "minimum-deletions-to-make-character-frequencies-unique": {
+    "problem": "Delete the fewest letters so that no two letters appear the same number of times.",
+    "input": "s = \"aaabbbcc\"",
+    "output": "2",
+    "idea": "Take the counts from largest to smallest. Each must be smaller than the one before it.",
+    "steps": [
+      "Count the letters and sort the counts from large to small.",
+      "Keep the largest count still allowed.",
+      "If a count is larger, delete down to the limit. The next limit is one less."
+    ],
+    "code": "class Solution {\npublic:\n    int minDeletions(string s) {\n        vector<int> count(26, 0);\n        for (char c : s) count[c - 'a']++;\n        sort(count.rbegin(), count.rend());\n        int deleted = 0, limit = s.size();\n        for (int c : count) {\n            int keep = min(c, limit);\n            deleted += c - keep;\n            limit = max(0, keep - 1);\n        }\n        return deleted;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "A count can go down to 0 but not below it. Many letters may have count 0."
+  },
+  "reverse-substrings-between-each-pair-of-parentheses": {
+    "problem": "Reverse the text inside each pair of brackets, starting from the innermost. Return it without brackets.",
+    "input": "s = \"(u(love)i)\"",
+    "output": "\"iloveu\"",
+    "idea": "When you open a bracket, remember where it started. When you close it, reverse from there.",
+    "steps": [
+      "Add normal letters to the answer.",
+      "At ( push the answer's current length.",
+      "At ) pop that length and reverse the answer from there to the end."
+    ],
+    "code": "class Solution {\npublic:\n    string reverseParentheses(string s) {\n        string result;\n        stack<int> starts;\n        for (char c : s) {\n            if (c == '(') {\n                starts.push(result.size());\n            } else if (c == ')') {\n                reverse(result.begin() + starts.top(), result.end());\n                starts.pop();\n            } else {\n                result += c;\n            }\n        }\n        return result;\n    }\n};",
+    "time": "O(n^2)",
+    "space": "O(n)",
+    "mistake": "Reverse only from the matching ( and not the whole answer."
+  },
+  "largest-number": {
+    "problem": "Join the numbers in the order that makes the largest number. Return it as a string.",
+    "input": "nums = [3, 30, 34, 5, 9]",
+    "output": "\"9534330\"",
+    "idea": "To order two numbers, compare a + b with b + a as text.",
+    "steps": [
+      "Change the numbers to strings.",
+      "Sort so that a comes first when a + b is larger than b + a.",
+      "Join them."
+    ],
+    "code": "class Solution {\npublic:\n    string largestNumber(vector<int>& nums) {\n        vector<string> words;\n        for (int value : nums) words.push_back(to_string(value));\n        sort(words.begin(), words.end(), [](const string& a, const string& b) {\n            return a + b > b + a;\n        });\n        if (words[0] == \"0\") return \"0\";\n        string result;\n        for (string& w : words) result += w;\n        return result;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(n)",
+    "mistake": "If the largest is \"0\", every number is 0. Return \"0\" and not \"000\"."
+  },
+  "valid-number": {
+    "problem": "Is the text a valid number, such as \"2\", \"-0.1\" or \"53.5e93\"?",
+    "input": "s = \"53.5e93\"",
+    "output": "true",
+    "idea": "Read it once and remember three things: a digit, a dot, and an e.",
+    "steps": [
+      "A sign is allowed only at the start or right after e.",
+      "A dot is allowed once and not after e.",
+      "e is allowed once and only after a digit. Digits must follow it, so reset the digit flag."
+    ],
+    "code": "class Solution {\npublic:\n    bool isNumber(string s) {\n        bool digit = false, dot = false, exponent = false;\n        for (int i = 0; i < (int)s.size(); i++) {\n            char c = s[i];\n            if (isdigit(c)) {\n                digit = true;\n            } else if (c == '+' || c == '-') {\n                if (i > 0 && s[i - 1] != 'e' && s[i - 1] != 'E') return false;\n            } else if (c == '.') {\n                if (dot || exponent) return false;\n                dot = true;\n            } else if (c == 'e' || c == 'E') {\n                if (exponent || !digit) return false;\n                exponent = true;\n                digit = false;\n            } else {\n                return false;\n            }\n        }\n        return digit;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "\"4.\" and \".5\" are valid, but \".\" and \"4e\" are not. The digit flag at the end decides."
+  },
+  "last-substring-in-lexicographical-order": {
+    "problem": "Find the substring that would come last in dictionary order.",
+    "input": "s = \"abab\"",
+    "output": "\"bab\"",
+    "idea": "The answer always runs to the end of s. So compare two start positions and drop the worse one.",
+    "steps": [
+      "Keep the best start i, a rival start j, and the matched length k.",
+      "While letters match, increase k.",
+      "If the rival is better, move i past the matched part. Otherwise move j past it."
+    ],
+    "code": "class Solution {\npublic:\n    string lastSubstring(string s) {\n        int n = s.size(), i = 0, j = 1, k = 0;\n        while (j + k < n) {\n            if (s[i + k] == s[j + k]) {\n                k++;\n            } else if (s[i + k] < s[j + k]) {\n                i = max(i + k + 1, j);\n                j = i + 1;\n                k = 0;\n            } else {\n                j += k + 1;\n                k = 0;\n            }\n        }\n        return s.substr(i);\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "After i moves, j must still be ahead of it. Use max(i + k + 1, j)."
+  },
+  "minimum-number-of-moves-to-make-palindrome": {
+    "problem": "One move swaps two neighbouring letters. Find the fewest moves to make a palindrome.",
+    "input": "s = \"letelt\"",
+    "output": "2",
+    "idea": "Fix the outer letters first. Bring the partner of the left letter to the right end.",
+    "steps": [
+      "Look from the right for a letter equal to the left one.",
+      "Move it to the right end by swaps and count them. Then go inside.",
+      "If there is no partner, it is the middle letter. Swap it one step right and try again."
+    ],
+    "code": "class Solution {\npublic:\n    int minMovesToMakePalindrome(string s) {\n        int left = 0, right = (int)s.size() - 1, moves = 0;\n        while (left < right) {\n            int k = right;\n            while (s[k] != s[left]) k--;\n            if (k == left) {\n                swap(s[left], s[left + 1]);\n                moves++;\n                continue;\n            }\n            while (k < right) {\n                swap(s[k], s[k + 1]);\n                k++;\n                moves++;\n            }\n            left++;\n            right--;\n        }\n        return moves;\n    }\n};",
+    "time": "O(n^2)",
+    "space": "O(1)",
+    "mistake": "The letter without a partner is not an error. The length is odd and it belongs in the middle."
+  },
+  "number-of-atoms": {
+    "problem": "Count each atom in a chemical formula. Return the names in sorted order with their counts.",
+    "input": "formula = \"K4(ON(SO3)2)2\"",
+    "output": "\"K4N2O14S4\"",
+    "idea": "Read it from right to left. You then see each multiplier before the atoms it belongs to.",
+    "steps": [
+      "Collect the digits into a number (no number means 1).",
+      "At ) push the multiplier, and at ( pop it.",
+      "Build the name from its small letters up to the capital one, and add number times multiplier."
+    ],
+    "code": "class Solution {\npublic:\n    string countOfAtoms(string formula) {\n        map<string, int> count;\n        stack<int> multiplier;\n        multiplier.push(1);\n        string name, digits;\n        for (int i = (int)formula.size() - 1; i >= 0; i--) {\n            char c = formula[i];\n            if (isdigit(c)) {\n                digits = c + digits;\n            } else if (c == ')') {\n                multiplier.push(multiplier.top() * (digits.empty() ? 1 : stoi(digits)));\n                digits = \"\";\n            } else if (c == '(') {\n                multiplier.pop();\n            } else {\n                name = c + name;\n                if (isupper(c)) {\n                    count[name] += multiplier.top() * (digits.empty() ? 1 : stoi(digits));\n                    name = digits = \"\";\n                }\n            }\n        }\n        string result;\n        for (auto& [atom, times] : count) {\n            result += atom;\n            if (times > 1) result += to_string(times);\n        }\n        return result;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(n)",
+    "mistake": "Do not print a count of 1. \"H2O\" is right and \"H2O1\" is wrong."
+  },
+  "text-justification": {
+    "problem": "Put the words in lines of exactly maxWidth characters. Spread the spaces evenly, with extra ones on the left. The last line is left-aligned.",
+    "input": "words = [\"we\", \"can\", \"do\", \"it\"], maxWidth = 7",
+    "output": "[\"we  can\", \"do it  \"]",
+    "idea": "Handle one line at a time: first choose its words, then work out the spaces.",
+    "steps": [
+      "Take words while they fit with one space between them.",
+      "For a normal line, spaces / gaps goes in every gap, and the first (spaces % gaps) gaps get one more.",
+      "For the last line or a single word, use one space and fill the rest on the right."
+    ],
+    "code": "class Solution {\npublic:\n    vector<string> fullJustify(vector<string>& words, int maxWidth) {\n        vector<string> result;\n        int n = words.size(), i = 0;\n        while (i < n) {\n            // words[i .. j - 1] go on this line\n            int j = i, letters = 0;\n            while (j < n && letters + (int)words[j].size() + (j - i) <= maxWidth) {\n                letters += words[j].size();\n                j++;\n            }\n\n            int gaps = j - i - 1, spaces = maxWidth - letters;\n            string line = words[i];\n            for (int k = i + 1; k < j; k++) {\n                int width = 1;\n                if (j < n) width = spaces / gaps + (k - i <= spaces % gaps ? 1 : 0);\n                line += string(width, ' ') + words[k];\n            }\n            line += string(maxWidth - (int)line.size(), ' ');\n            result.push_back(line);\n            i = j;\n        }\n        return result;\n    }\n};",
+    "time": "O(total characters)",
+    "space": "O(maxWidth) extra",
+    "mistake": "A line with one word has 0 gaps. Treat it like the last line to avoid dividing by zero."
+  },
+  "number-of-changing-keys": {
+    "problem": "Count how many times the typist changed to a different key. Small and capital letters are the same key.",
+    "input": "s = \"aAbBcC\"",
+    "output": "2",
+    "idea": "Compare each letter with the one before it, both in lower case.",
+    "steps": [
+      "Start from the second letter.",
+      "Change both to lower case.",
+      "If they differ, count one change."
+    ],
+    "code": "class Solution {\npublic:\n    int countKeyChanges(string s) {\n        int changes = 0;\n        for (int i = 1; i < (int)s.size(); i++) {\n            if (tolower(s[i]) != tolower(s[i - 1])) changes++;\n        }\n        return changes;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Shift is not a change of key, so 'a' to 'A' counts as 0."
+  },
+  "minimum-cost-to-move-chips-to-the-same-position": {
+    "problem": "Moving a chip by 2 is free and by 1 costs 1. Find the smallest cost to bring all chips together.",
+    "input": "position = [2, 2, 2, 3, 3]",
+    "output": "2",
+    "idea": "Free moves keep a chip on odd or even places. So only odd and even matter.",
+    "steps": [
+      "Count the chips on odd places and on even places.",
+      "Move the smaller group. Each chip costs 1."
+    ],
+    "code": "class Solution {\npublic:\n    int minCostToMoveChips(vector<int>& position) {\n        int odd = 0;\n        for (int p : position) odd += p % 2;\n        return min(odd, (int)position.size() - odd);\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "The actual positions do not matter, even if they are very large."
+  },
+  "two-furthest-houses-with-different-colors": {
+    "problem": "Find the largest distance between two houses of different colours.",
+    "input": "colors = [1, 1, 1, 6, 1, 1, 1]",
+    "output": "3",
+    "idea": "One of the two houses is always the first or the last one.",
+    "steps": [
+      "Check every house against the first one.",
+      "Check every house against the last one.",
+      "Keep the largest distance where the colours differ."
+    ],
+    "code": "class Solution {\npublic:\n    int maxDistance(vector<int>& colors) {\n        int n = colors.size(), best = 0;\n        for (int i = 0; i < n; i++) {\n            if (colors[i] != colors[0]) best = max(best, i);\n            if (colors[i] != colors[n - 1]) best = max(best, n - 1 - i);\n        }\n        return best;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Checking only against the first house is not enough."
   },
   "nim-game": {
     "problem": "Two players take 1 to 3 stones in turn and the one who takes the last stone wins. You go first. Can you win?",
@@ -1605,126 +1706,6 @@ const solutionsData = {
     "space": "O(1)",
     "mistake": "No simulation is needed. You lose only when n is divisible by 4."
   },
-  "final-value-of-variable-after-performing-operations": {
-    "problem": "x starts at 0. Each operation is \"++X\", \"X++\", \"--X\" or \"X--\". Return the final x.",
-    "input": "operations = [\"++X\", \"X--\", \"X++\"]",
-    "output": "1",
-    "idea": "The middle character alone tells you plus or minus.",
-    "steps": [
-      "Look at the middle character of each operation.",
-      "It is always '+' or '-'.",
-      "Add or subtract 1."
-    ],
-    "code": "class Solution {\npublic:\n    int finalValueAfterOperations(vector<string>& operations) {\n        int x = 0;\n        for (string& op : operations) {\n            if (op[1] == '+') x++;\n            else x--;\n        }\n        return x;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "op[1] is '+' or '-' in all four forms, so one check is enough."
-  },
-  "alternating-digit-sum": {
-    "problem": "Add and subtract the digits in turn. The leftmost digit gets a plus.",
-    "input": "n = 4825",
-    "output": "-7 (4 - 8 + 2 - 5)",
-    "idea": "The leftmost digit is positive and the signs flip after that.",
-    "steps": [
-      "Turn the number into a string so that you can start from the left.",
-      "Keep a sign that starts at +1.",
-      "Add sign * digit and flip the sign each time."
-    ],
-    "code": "class Solution {\npublic:\n    int alternateDigitSum(int n) {\n        int sum = 0, sign = 1;\n        for (char c : to_string(n)) {\n            sum += sign * (c - '0');\n            sign = -sign;\n        }\n        return sum;\n    }\n};",
-    "time": "O(number of digits)",
-    "space": "O(number of digits)",
-    "mistake": "Starting from the right with % 10 gives the wrong sign when the number of digits is even."
-  },
-  "average-value-of-even-numbers-that-are-divisible-by-three": {
-    "problem": "Find the average of the numbers that are even and divisible by 3. Round down. Return 0 if there are none.",
-    "input": "nums = [6, 9, 12, 4]",
-    "output": "9",
-    "idea": "Even and divisible by 3 just means divisible by 6.",
-    "steps": [
-      "Even and divisible by 3 means divisible by 6.",
-      "Add those numbers and count them.",
-      "Divide the sum by the count."
-    ],
-    "code": "class Solution {\npublic:\n    int averageValue(vector<int>& nums) {\n        int sum = 0, count = 0;\n        for (int value : nums) {\n            if (value % 6 == 0) {\n                sum += value;\n                count++;\n            }\n        }\n        return count == 0 ? 0 : sum / count;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "Return 0 when the count is 0. Dividing by zero crashes the program."
-  },
-  "find-n-unique-integers-sum-up-to-zero": {
-    "problem": "Return any n different integers that add up to 0.",
-    "input": "n = 5",
-    "output": "[1, -1, 2, -2, 0]",
-    "idea": "Use pairs like 1 and -1, and add 0 when n is odd.",
-    "steps": [
-      "Add pairs: 1 and -1, 2 and -2, and so on.",
-      "Each pair adds up to 0.",
-      "If n is odd, add one 0."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> sumZero(int n) {\n        vector<int> result;\n        for (int i = 1; i <= n / 2; i++) {\n            result.push_back(i);\n            result.push_back(-i);\n        }\n        if (n % 2 == 1) result.push_back(0);\n        return result;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1) extra",
-    "mistake": "Many answers are correct. Pick the easiest one to build."
-  },
-  "count-tested-devices-after-test-operations": {
-    "problem": "Test the devices in order. If a battery is above 0, that device is tested and every later battery drops by 1. How many are tested?",
-    "input": "batteryPercentages = [2, 1, 3, 0, 4]",
-    "output": "3",
-    "idea": "You do not need to change the array: compare each battery with the count so far.",
-    "steps": [
-      "Keep the number of tested devices so far.",
-      "The real battery of device i is its value minus that number.",
-      "If it is still above 0, count this device too."
-    ],
-    "code": "class Solution {\npublic:\n    int countTestedDevices(vector<int>& batteryPercentages) {\n        int tested = 0;\n        for (int battery : batteryPercentages) {\n            if (battery - tested > 0) tested++;\n        }\n        return tested;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(1)",
-    "mistake": "You do not need to change the array. The count already tells you how much every later battery has dropped."
-  },
-  "distribute-elements-into-two-arrays-i": {
-    "problem": "The first number goes to arr1 and the second to arr2. Each next one goes to arr1 if arr1's last number is larger, otherwise to arr2. Return arr1 followed by arr2.",
-    "input": "nums = [4, 2, 6, 3]",
-    "output": "[4, 6, 3, 2]",
-    "idea": "Follow the rule: compare the last elements of both arrays.",
-    "steps": [
-      "Put nums[0] and nums[1] in the two arrays.",
-      "For each next number, compare the last numbers of both arrays.",
-      "At the end, add arr2 behind arr1."
-    ],
-    "code": "class Solution {\npublic:\n    vector<int> resultArray(vector<int>& nums) {\n        vector<int> arr1 = {nums[0]}, arr2 = {nums[1]};\n        for (int i = 2; i < (int)nums.size(); i++) {\n            if (arr1.back() > arr2.back()) arr1.push_back(nums[i]);\n            else arr2.push_back(nums[i]);\n        }\n        arr1.insert(arr1.end(), arr2.begin(), arr2.end());\n        return arr1;\n    }\n};",
-    "time": "O(n)",
-    "space": "O(n)",
-    "mistake": "Compare arr1.back() with arr2.back(), not with the new number."
-  },
-  "find-the-array-concatenation-value": {
-    "problem": "Join the first and last numbers as text (12 and 5 become 125), add the result to a total and remove both. A single middle number is added as it is.",
-    "input": "nums = [12, 7, 5]",
-    "output": "132",
-    "idea": "Join the first and last numbers as text, move inwards, and add the middle one.",
-    "steps": [
-      "Put one index at each end.",
-      "Join both numbers as strings and convert back.",
-      "Move inwards; if both indices meet, add that number alone."
-    ],
-    "code": "class Solution {\npublic:\n    long long findTheArrayConcVal(vector<int>& nums) {\n        long long total = 0;\n        int left = 0, right = (int)nums.size() - 1;\n        while (left < right) {\n            total += stoll(to_string(nums[left]) + to_string(nums[right]));\n            left++;\n            right--;\n        }\n        if (left == right) total += nums[left];\n        return total;\n    }\n};",
-    "time": "O(n * digits)",
-    "space": "O(1)",
-    "mistake": "Use long long. The total can be larger than an int."
-  },
-  "calculate-amount-paid-in-taxes": {
-    "problem": "Each bracket is [upper, percent]. The part of the income inside a bracket is taxed at its percent. Return the total tax.",
-    "input": "brackets = [[4, 25], [10, 10]], income = 8",
-    "output": "1.4",
-    "idea": "Tax only the part of the income that falls inside each bracket.",
-    "steps": [
-      "Remember the upper limit of the previous bracket.",
-      "The taxed part is min(income, upper) - previous.",
-      "Add part * percent / 100 and stop when the income is used up."
-    ],
-    "code": "class Solution {\npublic:\n    double calculateTax(vector<vector<int>>& brackets, int income) {\n        double tax = 0;\n        int previous = 0;\n        for (vector<int>& bracket : brackets) {\n            if (income <= previous) break;\n            int part = min(income, bracket[0]) - previous;\n            tax += part * bracket[1] / 100.0;\n            previous = bracket[0];\n        }\n        return tax;\n    }\n};",
-    "time": "O(number of brackets)",
-    "space": "O(1)",
-    "mistake": "Tax only the part inside each bracket, not the full income. Here: 4 * 25% + 4 * 10% = 1.4."
-  },
   "day-of-the-week": {
     "problem": "Return the name of the weekday for a date between 1971 and 2100.",
     "input": "day = 26, month = 1, year = 2026",
@@ -1739,6 +1720,21 @@ const solutionsData = {
     "time": "O(year - 1971)",
     "space": "O(1)",
     "mistake": "Leap year: divisible by 4, but not by 100 unless also by 400. February then has 29 days."
+  },
+  "bulls-and-cows": {
+    "problem": "A bull is a right digit in the right place. A cow is a right digit in the wrong place. Return a hint like \"1A2B\".",
+    "input": "secret = \"4271\", guess = \"1234\"",
+    "output": "\"1A2B\"",
+    "idea": "Count the bulls first. The digits left over in both numbers give the cows.",
+    "steps": [
+      "Same digit at the same place: one more bull.",
+      "Otherwise count that digit separately for the secret and for the guess.",
+      "For each digit 0 to 9, cows += the smaller of the two counts."
+    ],
+    "code": "class Solution {\npublic:\n    string getHint(string secret, string guess) {\n        int bulls = 0, cows = 0;\n        int inSecret[10] = {0}, inGuess[10] = {0};\n        for (int i = 0; i < (int)secret.size(); i++) {\n            if (secret[i] == guess[i]) {\n                bulls++;\n            } else {\n                inSecret[secret[i] - '0']++;\n                inGuess[guess[i] - '0']++;\n            }\n        }\n        for (int d = 0; d < 10; d++) cows += min(inSecret[d], inGuess[d]);\n        return to_string(bulls) + \"A\" + to_string(cows) + \"B\";\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Do not count bulls again as cows, and use the smaller count when a digit repeats."
   },
   "zigzag-conversion": {
     "problem": "Write the text in a zigzag over numRows rows, then read it row by row.",
@@ -1771,35 +1767,34 @@ const solutionsData = {
     "space": "O(1) extra",
     "mistake": "The matrix is square, so the extra checks from Spiral Matrix are not needed."
   },
-  "game-of-life": {
-    "problem": "Every cell is live (1) or dead (0). A live cell with 2 or 3 live neighbours survives, and a dead cell with exactly 3 becomes live. Update the board in place.",
-    "input": "board = [[1,1],[1,0]]",
-    "output": "[[1,1],[1,1]]",
-    "idea": "All cells change at the same time, so keep the old value and store the new one next to it.",
+  "sequential-digits": {
+    "problem": "List the numbers from low to high whose digits each go up by 1, such as 234.",
+    "input": "low = 100, high = 300",
+    "output": "[123, 234]",
+    "idea": "Every such number is a slice of \"123456789\", so there are only a few.",
     "steps": [
-      "Count the live neighbours of each cell with value % 2, which is the old state.",
-      "If the cell will be live, add 2 to it.",
-      "At the end, divide every cell by 2 to keep only the new state."
+      "Try each length from 2 to 9.",
+      "Slide a window of that length over \"123456789\".",
+      "Keep the numbers inside the range."
     ],
-    "code": "class Solution {\npublic:\n    void gameOfLife(vector<vector<int>>& board) {\n        int rows = board.size(), cols = board[0].size();\n        for (int r = 0; r < rows; r++) {\n            for (int c = 0; c < cols; c++) {\n                int live = 0;\n                for (int i = max(0, r - 1); i <= min(rows - 1, r + 1); i++) {\n                    for (int j = max(0, c - 1); j <= min(cols - 1, c + 1); j++) {\n                        if (i != r || j != c) live += board[i][j] % 2;\n                    }\n                }\n                if (live == 3 || (live == 2 && board[r][c] == 1)) board[r][c] += 2;\n            }\n        }\n        for (auto& row : board) {\n            for (int& cell : row) cell /= 2;\n        }\n    }\n};",
-    "time": "O(rows * cols)",
+    "code": "class Solution {\npublic:\n    vector<int> sequentialDigits(int low, int high) {\n        string digits = \"123456789\";\n        vector<int> result;\n        for (int length = 2; length <= 9; length++) {\n            for (int start = 0; start + length <= 9; start++) {\n                int value = stoi(digits.substr(start, length));\n                if (value >= low && value <= high) result.push_back(value);\n            }\n        }\n        return result;\n    }\n};",
+    "time": "O(1)",
     "space": "O(1)",
-    "mistake": "Do not overwrite a cell with its new value straight away. Its neighbours still need the old one."
+    "mistake": "Go by length first. The answers then come out sorted."
   },
-  "bulls-and-cows": {
-    "problem": "A bull is a right digit in the right place. A cow is a right digit in the wrong place. Return a hint like \"1A2B\".",
-    "input": "secret = \"4271\", guess = \"1234\"",
-    "output": "\"1A2B\"",
-    "idea": "Count the bulls first. The digits left over in both numbers give the cows.",
+  "partitioning-into-minimum-number-of-deci-binary-numbers": {
+    "problem": "Use the fewest numbers made only of 0s and 1s that add up to n.",
+    "input": "n = \"32\"",
+    "output": "3",
+    "idea": "Each number adds at most 1 to a digit. So the largest digit is the answer.",
     "steps": [
-      "Same digit at the same place: one more bull.",
-      "Otherwise count that digit separately for the secret and for the guess.",
-      "For each digit 0 to 9, cows += the smaller of the two counts."
+      "Go through the digits.",
+      "Return the largest one."
     ],
-    "code": "class Solution {\npublic:\n    string getHint(string secret, string guess) {\n        int bulls = 0, cows = 0;\n        int inSecret[10] = {0}, inGuess[10] = {0};\n        for (int i = 0; i < (int)secret.size(); i++) {\n            if (secret[i] == guess[i]) {\n                bulls++;\n            } else {\n                inSecret[secret[i] - '0']++;\n                inGuess[guess[i] - '0']++;\n            }\n        }\n        for (int d = 0; d < 10; d++) cows += min(inSecret[d], inGuess[d]);\n        return to_string(bulls) + \"A\" + to_string(cows) + \"B\";\n    }\n};",
+    "code": "class Solution {\npublic:\n    int minPartitions(string n) {\n        return *max_element(n.begin(), n.end()) - '0';\n    }\n};",
     "time": "O(n)",
     "space": "O(1)",
-    "mistake": "Do not count bulls again as cows, and use the smaller count when a digit repeats."
+    "mistake": "n can have 100000 digits, so read it as text and never change it to an int."
   },
   "bulb-switcher": {
     "problem": "n bulbs start off. In round i you switch every i-th bulb. How many are on after n rounds?",
@@ -1816,6 +1811,21 @@ const solutionsData = {
     "space": "O(1)",
     "mistake": "Do not simulate it. The bulbs left on are 1, 4, 9, 16 and so on."
   },
+  "game-of-life": {
+    "problem": "Every cell is live (1) or dead (0). A live cell with 2 or 3 live neighbours survives, and a dead cell with exactly 3 becomes live. Update the board in place.",
+    "input": "board = [[1,1],[1,0]]",
+    "output": "[[1,1],[1,1]]",
+    "idea": "All cells change at the same time, so keep the old value and store the new one next to it.",
+    "steps": [
+      "Count the live neighbours of each cell with value % 2, which is the old state.",
+      "If the cell will be live, add 2 to it.",
+      "At the end, divide every cell by 2 to keep only the new state."
+    ],
+    "code": "class Solution {\npublic:\n    void gameOfLife(vector<vector<int>>& board) {\n        int rows = board.size(), cols = board[0].size();\n        for (int r = 0; r < rows; r++) {\n            for (int c = 0; c < cols; c++) {\n                int live = 0;\n                for (int i = max(0, r - 1); i <= min(rows - 1, r + 1); i++) {\n                    for (int j = max(0, c - 1); j <= min(cols - 1, c + 1); j++) {\n                        if (i != r || j != c) live += board[i][j] % 2;\n                    }\n                }\n                if (live == 3 || (live == 2 && board[r][c] == 1)) board[r][c] += 2;\n            }\n        }\n        for (auto& row : board) {\n            for (int& cell : row) cell /= 2;\n        }\n    }\n};",
+    "time": "O(rows * cols)",
+    "space": "O(1)",
+    "mistake": "Do not overwrite a cell with its new value straight away. Its neighbours still need the old one."
+  },
   "rectangle-area": {
     "problem": "Find the total area covered by two rectangles, counting the shared part once.",
     "input": "A = (0, 0) to (3, 3), B = (2, 1) to (5, 4)",
@@ -1831,19 +1841,245 @@ const solutionsData = {
     "space": "O(1)",
     "mistake": "Use max(0, ...) for the overlap. Two negative values would multiply to a positive area."
   },
-  "text-justification": {
-    "problem": "Put the words in lines of exactly maxWidth characters. Spread the spaces evenly, with extra ones on the left. The last line is left-aligned.",
-    "input": "words = [\"we\", \"can\", \"do\", \"it\"], maxWidth = 7",
-    "output": "[\"we  can\", \"do it  \"]",
-    "idea": "Handle one line at a time: first choose its words, then work out the spaces.",
+  "rotating-the-box": {
+    "problem": "Turn the box 90 degrees to the right. Stones (#) fall down until they hit a wall (*), a stone or the floor.",
+    "input": "box = [[\"#\", \".\", \"#\"]]",
+    "output": "[[\".\"], [\"#\"], [\"#\"]]",
+    "idea": "Down after the turn is right before it. So let the stones slide right first, then turn the box.",
     "steps": [
-      "Take words while they fit with one space between them.",
-      "For a normal line, spaces / gaps goes in every gap, and the first (spaces % gaps) gaps get one more.",
-      "For the last line or a single word, use one space and fill the rest on the right."
+      "In each row go from right to left and keep the free place.",
+      "A wall sets the free place just before it. A stone moves there.",
+      "Copy cell (r, c) to (c, rows - 1 - r)."
     ],
-    "code": "class Solution {\npublic:\n    vector<string> fullJustify(vector<string>& words, int maxWidth) {\n        vector<string> result;\n        int n = words.size(), i = 0;\n        while (i < n) {\n            // words[i .. j - 1] go on this line\n            int j = i, letters = 0;\n            while (j < n && letters + (int)words[j].size() + (j - i) <= maxWidth) {\n                letters += words[j].size();\n                j++;\n            }\n\n            int gaps = j - i - 1, spaces = maxWidth - letters;\n            string line = words[i];\n            for (int k = i + 1; k < j; k++) {\n                int width = 1;\n                if (j < n) width = spaces / gaps + (k - i <= spaces % gaps ? 1 : 0);\n                line += string(width, ' ') + words[k];\n            }\n            line += string(maxWidth - (int)line.size(), ' ');\n            result.push_back(line);\n            i = j;\n        }\n        return result;\n    }\n};",
-    "time": "O(total characters)",
-    "space": "O(maxWidth) extra",
-    "mistake": "A line with one word has 0 gaps. Treat it like the last line to avoid dividing by zero."
+    "code": "class Solution {\npublic:\n    vector<vector<char>> rotateTheBox(vector<vector<char>>& box) {\n        int rows = box.size(), cols = box[0].size();\n        vector<vector<char>> result(cols, vector<char>(rows, '.'));\n        for (int r = 0; r < rows; r++) {\n            int freeCell = cols - 1;\n            for (int c = cols - 1; c >= 0; c--) {\n                if (box[r][c] == '*') {\n                    result[c][rows - 1 - r] = '*';\n                    freeCell = c - 1;\n                } else if (box[r][c] == '#') {\n                    result[freeCell][rows - 1 - r] = '#';\n                    freeCell--;\n                }\n            }\n        }\n        return result;\n    }\n};",
+    "time": "O(rows * columns)",
+    "space": "O(rows * columns)",
+    "mistake": "Move the stones before turning. Doing it after also works but needs harder indexes."
+  },
+  "reach-a-number": {
+    "problem": "Start at 0. Move i goes i steps left or right. Find the fewest moves to reach target.",
+    "input": "target = 2",
+    "output": "3",
+    "idea": "Go right until you reach or pass the target. An even extra can be fixed by turning one move around.",
+    "steps": [
+      "Use the positive value of target.",
+      "Add 1, 2, 3, ... until the sum is at least target.",
+      "Go on while sum - target is odd."
+    ],
+    "code": "class Solution {\npublic:\n    int reachNumber(int target) {\n        target = abs(target);\n        int sum = 0, moves = 0;\n        while (sum < target || (sum - target) % 2 != 0) {\n            moves++;\n            sum += moves;\n        }\n        return moves;\n    }\n};",
+    "time": "O(sqrt(target))",
+    "space": "O(1)",
+    "mistake": "Turning a move around changes the sum by an even number. That is why an odd extra needs more moves."
+  },
+  "minimum-initial-energy-to-finish-tasks": {
+    "problem": "Task [actual, minimum] needs `minimum` energy to start and uses `actual`. Find the smallest energy to start with.",
+    "input": "tasks = [[1,2],[2,4],[4,8]]",
+    "output": "8",
+    "idea": "Do first the task that gives back the most: the one with the largest minimum - actual.",
+    "steps": [
+      "Sort by minimum - actual, largest first.",
+      "Keep the energy used so far.",
+      "Before each task you need used + minimum. The answer is the largest of these."
+    ],
+    "code": "class Solution {\npublic:\n    int minimumEffort(vector<vector<int>>& tasks) {\n        sort(tasks.begin(), tasks.end(), [](const vector<int>& a, const vector<int>& b) {\n            return a[1] - a[0] > b[1] - b[0];\n        });\n        int used = 0, need = 0;\n        for (auto& task : tasks) {\n            need = max(need, used + task[1]);\n            used += task[0];\n        }\n        return need;\n    }\n};",
+    "time": "O(n log n)",
+    "space": "O(log n)",
+    "mistake": "Do not sort by minimum alone. The energy left after the task is what helps the next one."
+  },
+  "super-washing-machines": {
+    "problem": "In one move, any machines can each pass one dress to a neighbour. Find the fewest moves to make all equal, or -1.",
+    "input": "machines = [1, 0, 5]",
+    "output": "3",
+    "idea": "Look at each machine. Either many dresses must pass by it, or it must give away many itself.",
+    "steps": [
+      "If the total does not divide evenly, return -1.",
+      "Keep a running balance of the extra dresses from the left.",
+      "The answer is the largest of the balance (without its sign) and of one machine's own extra."
+    ],
+    "code": "class Solution {\npublic:\n    int findMinMoves(vector<int>& machines) {\n        int total = accumulate(machines.begin(), machines.end(), 0);\n        int n = machines.size();\n        if (total % n != 0) return -1;\n        int balance = 0, moves = 0;\n        for (int dresses : machines) {\n            int extra = dresses - total / n;\n            balance += extra;\n            moves = max({moves, abs(balance), extra});\n        }\n        return moves;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "A machine can receive from both sides at once but gives only one at a time. So only a positive extra counts."
+  },
+  "orderly-queue": {
+    "problem": "You may move any one of the first k letters to the end, as often as you like. Find the smallest string.",
+    "input": "s = \"baaca\", k = 3",
+    "output": "\"aaabc\"",
+    "idea": "With k of 2 or more you can swap neighbours, so any order is possible. With k = 1 you can only rotate.",
+    "steps": [
+      "If k > 1, return the sorted letters.",
+      "If k = 1, try every rotation and return the smallest."
+    ],
+    "code": "class Solution {\npublic:\n    string orderlyQueue(string s, int k) {\n        if (k > 1) {\n            sort(s.begin(), s.end());\n            return s;\n        }\n        string best = s;\n        for (int i = 1; i < (int)s.size(); i++) {\n            best = min(best, s.substr(i) + s.substr(0, i));\n        }\n        return best;\n    }\n};",
+    "time": "O(n^2)",
+    "space": "O(n)",
+    "mistake": "Do not simulate the moves. Ask what orders are possible."
+  },
+  "number-of-ways-to-divide-a-long-corridor": {
+    "problem": "S is a seat and P is a plant. Count the ways to divide the corridor so that each part has exactly two seats.",
+    "input": "corridor = \"SSPPSPS\"",
+    "output": "3",
+    "idea": "Seats must pair up in order. Between two pairs, the wall can go before or after each plant.",
+    "steps": [
+      "Note the position of every seat.",
+      "If the count is 0 or odd, there is no way.",
+      "Multiply the gaps between the end of one pair and the start of the next."
+    ],
+    "code": "class Solution {\npublic:\n    int numberOfWays(string corridor) {\n        long long ways = 1;\n        int seats = 0, last = 0;\n        for (int i = 0; i < (int)corridor.size(); i++) {\n            if (corridor[i] != 'S') continue;\n            seats++;\n            if (seats > 2 && seats % 2 == 1) ways = ways * (i - last) % 1000000007;\n            last = i;\n        }\n        return seats > 0 && seats % 2 == 0 ? (int)ways : 0;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Take the remainder by 1000000007 after every multiplication, and use long long."
+  },
+  "count-all-valid-pickup-and-delivery-options": {
+    "problem": "There are n orders, each with a pickup and a delivery. Count the orders of events where each pickup comes before its delivery.",
+    "input": "n = 2",
+    "output": "6",
+    "idea": "Add the orders one at a time and count the places where the new pair can go.",
+    "steps": [
+      "Order i is added to a row of 2(i - 1) events.",
+      "Its pair has i * (2i - 1) possible places.",
+      "Multiply these for every i."
+    ],
+    "code": "class Solution {\npublic:\n    int countOrders(int n) {\n        long long ways = 1;\n        for (long long i = 1; i <= n; i++) {\n            ways = ways * i % 1000000007 * (2 * i - 1) % 1000000007;\n        }\n        return ways;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Take the remainder by 1000000007 at each step, and use long long."
+  },
+  "plus-one": {
+    "problem": "The array holds the digits of a big number. Add 1 and return the digits.",
+    "input": "digits = [2, 9, 9]",
+    "output": "[3, 0, 0]",
+    "idea": "Only 9s pass the carry on, so stop at the first digit that is not 9.",
+    "steps": [
+      "Start at the last digit.",
+      "If it is less than 9, add 1 and return.",
+      "If it is 9, make it 0 and go one place left.",
+      "If every digit was 9, put a 1 in front."
+    ],
+    "code": "class Solution {\npublic:\n    vector<int> plusOne(vector<int>& digits) {\n        for (int i = (int)digits.size() - 1; i >= 0; i--) {\n            if (digits[i] < 9) {\n                digits[i]++;\n                return digits;\n            }\n            digits[i] = 0;\n        }\n        digits.insert(digits.begin(), 1);\n        return digits;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1) extra",
+    "mistake": "Test [9, 9]. The answer has one more digit than the input."
+  },
+  "product-of-array-except-self": {
+    "problem": "For each index, return the product of all the other numbers, without using division.",
+    "input": "nums = [2, 3, 5]",
+    "output": "[15, 10, 6]",
+    "idea": "The answer at i is (product of everything on the left) * (product of everything on the right).",
+    "steps": [
+      "First pass, left to right: store the product of the numbers before i.",
+      "Second pass, right to left: multiply by the product of the numbers after i.",
+      "Keep that right product in one variable."
+    ],
+    "code": "class Solution {\npublic:\n    vector<int> productExceptSelf(vector<int>& nums) {\n        int n = nums.size();\n        vector<int> result(n, 1);\n\n        int left = 1;\n        for (int i = 0; i < n; i++) {\n            result[i] = left;\n            left *= nums[i];\n        }\n\n        int right = 1;\n        for (int i = n - 1; i >= 0; i--) {\n            result[i] *= right;\n            right *= nums[i];\n        }\n        return result;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1) extra",
+    "mistake": "Write the answer first and update the running product after it, or the number itself gets included."
+  },
+  "multiply-strings": {
+    "problem": "Multiply two big numbers given as strings, without converting them to int.",
+    "input": "num1 = \"24\", num2 = \"15\"",
+    "output": "\"360\"",
+    "idea": "Do it as on paper: digit i times digit j lands in places i + j and i + j + 1.",
+    "steps": [
+      "Make an array of n + m zeros for the digits.",
+      "Multiply every pair of digits from right to left and add to place i + j + 1.",
+      "Carry the tens into place i + j.",
+      "Skip leading zeros when you build the answer."
+    ],
+    "code": "class Solution {\npublic:\n    string multiply(string num1, string num2) {\n        if (num1 == \"0\" || num2 == \"0\") return \"0\";\n        int n = num1.size(), m = num2.size();\n        vector<int> digits(n + m, 0);\n        for (int i = n - 1; i >= 0; i--) {\n            for (int j = m - 1; j >= 0; j--) {\n                int sum = (num1[i] - '0') * (num2[j] - '0') + digits[i + j + 1];\n                digits[i + j + 1] = sum % 10;\n                digits[i + j] += sum / 10;\n            }\n        }\n\n        string result;\n        for (int d : digits) {\n            if (result.empty() && d == 0) continue; // leading zero\n            result += char('0' + d);\n        }\n        return result;\n    }\n};",
+    "time": "O(n * m)",
+    "space": "O(n + m)",
+    "mistake": "Handle \"0\" at the start, or the answer becomes an empty string."
+  },
+  "find-the-index-of-the-first-occurrence-in-a-string": {
+    "problem": "Return the first index where needle starts inside haystack, or -1.",
+    "input": "haystack = \"practice\", needle = \"act\"",
+    "output": "2",
+    "idea": "Try every starting place and compare letter by letter. KMP makes this faster, but learn this version first.",
+    "steps": [
+      "Try each start from 0 to n - m.",
+      "Compare the letters one by one.",
+      "If all m letters match, return the start."
+    ],
+    "code": "class Solution {\npublic:\n    int strStr(string haystack, string needle) {\n        int n = haystack.size(), m = needle.size();\n        for (int start = 0; start + m <= n; start++) {\n            int matched = 0;\n            while (matched < m && haystack[start + matched] == needle[matched]) matched++;\n            if (matched == m) return start;\n        }\n        return -1;\n    }\n};",
+    "time": "O(n * m)",
+    "space": "O(1)",
+    "mistake": "Stop at n - m. After that, needle no longer fits."
+  },
+  "reverse-vowels-of-a-string": {
+    "problem": "Reverse only the vowels. Every other letter stays where it is.",
+    "input": "s = \"computer\"",
+    "output": "\"cemputor\"",
+    "idea": "The same as reversing a string, but each index jumps over letters that are not vowels.",
+    "steps": [
+      "Put one index at each end.",
+      "Move each one until it stands on a vowel.",
+      "Swap them and move both inwards."
+    ],
+    "code": "class Solution {\npublic:\n    bool isVowel(char c) {\n        return string(\"aeiouAEIOU\").find(c) != string::npos;\n    }\n\n    string reverseVowels(string s) {\n        int left = 0, right = (int)s.size() - 1;\n        while (left < right) {\n            while (left < right && !isVowel(s[left])) left++;\n            while (left < right && !isVowel(s[right])) right--;\n            swap(s[left], s[right]);\n            left++;\n            right--;\n        }\n        return s;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1) extra",
+    "mistake": "Capital vowels count too."
+  },
+  "reverse-string-ii": {
+    "problem": "Take blocks of 2k characters and reverse only the first k characters of each block.",
+    "input": "s = \"abcdefg\", k = 2",
+    "output": "\"bacdfeg\"",
+    "idea": "Jump 2k at a time and reverse only the first k of each block.",
+    "steps": [
+      "Jump through the string in steps of 2k.",
+      "Reverse from i to i + k.",
+      "If fewer than k characters are left, reverse all of them."
+    ],
+    "code": "class Solution {\npublic:\n    string reverseStr(string s, int k) {\n        int n = s.size();\n        for (int i = 0; i < n; i += 2 * k) {\n            reverse(s.begin() + i, s.begin() + min(i + k, n));\n        }\n        return s;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1) extra",
+    "mistake": "Use min(i + k, n) for the end, or you go past the string."
+  },
+  "remove-element": {
+    "problem": "Remove every copy of val from the array in place. Return how many elements are left.",
+    "input": "nums = [3, 8, 3, 6], val = 3",
+    "output": "2, and nums starts with [8, 6]",
+    "idea": "Copy only the elements you want to keep to the front.",
+    "steps": [
+      "Keep an index `kept` starting at 0.",
+      "If the element is not val, write it at `kept` and move `kept`.",
+      "Return `kept`."
+    ],
+    "code": "class Solution {\npublic:\n    int removeElement(vector<int>& nums, int val) {\n        int kept = 0;\n        for (int value : nums) {\n            if (value != val) nums[kept++] = value;\n        }\n        return kept;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "Do not call erase() inside the loop. It is slow and it is easy to skip an element."
+  },
+  "sort-array-by-parity": {
+    "problem": "Put all even numbers before all odd numbers. The order inside each part does not matter.",
+    "input": "nums = [3, 8, 5, 6]",
+    "output": "[8, 6, 5, 3]",
+    "idea": "Move every even number to the front in one pass.",
+    "steps": [
+      "Keep an index `place` for the next even number.",
+      "When you meet an even number, swap it into `place`.",
+      "Move `place` forward."
+    ],
+    "code": "class Solution {\npublic:\n    vector<int> sortArrayByParity(vector<int>& nums) {\n        int place = 0;\n        for (int i = 0; i < (int)nums.size(); i++) {\n            if (nums[i] % 2 == 0) swap(nums[i], nums[place++]);\n        }\n        return nums;\n    }\n};",
+    "time": "O(n)",
+    "space": "O(1)",
+    "mistake": "This is the same pattern as Move Zeros. Only the condition changes."
+  },
+  "intersection-of-two-arrays": {
+    "problem": "Return the values that appear in both arrays. List each one once.",
+    "input": "nums1 = [4, 9, 4], nums2 = [9, 4, 8]",
+    "output": "[9, 4] in any order",
+    "idea": "Put one array in a set and look up the other one in it.",
+    "steps": [
+      "Make a set from nums1.",
+      "For each value of nums2, check whether it is in the set.",
+      "If it is, add it to the answer and erase it from the set."
+    ],
+    "code": "class Solution {\npublic:\n    vector<int> intersection(vector<int>& nums1, vector<int>& nums2) {\n        unordered_set<int> first(nums1.begin(), nums1.end());\n        vector<int> result;\n        for (int value : nums2) {\n            if (first.count(value)) {\n                result.push_back(value);\n                first.erase(value);\n            }\n        }\n        return result;\n    }\n};",
+    "time": "O(n + m)",
+    "space": "O(n)",
+    "mistake": "Erasing after a match keeps each value from being added twice."
   }
 };

@@ -165,6 +165,13 @@ function cleanDayNumbers(days) {
     .sort((a, b) => a - b);
 }
 
+// An order that names topics My Sheet no longer has was made for the old list, so the new list starts in its own order
+function currentCustomOrder(savedOrder) {
+  if (!Array.isArray(savedOrder)) return undefined;
+  const topics = new Set(customSheetData.map(item => item.step));
+  return savedOrder.every(t => topics.has(t)) ? [...new Set(savedOrder)] : undefined;
+}
+
 function normalizeConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return { version: CONFIG_VERSION, startDay: 1, zeroProblemDays: [], oneProblemDays: [] };
 
@@ -176,7 +183,7 @@ function normalizeConfig(cfg) {
       zeroProblemDays: [],
       oneProblemDays: [],
       striverTopicOrder: upgradeTopicOrder(cfg.striverTopicOrder, striverSheetData),
-      customTopicOrder: upgradeTopicOrder(cfg.customTopicOrder, customSheetData)
+      customTopicOrder: currentCustomOrder(cfg.customTopicOrder)
     };
   }
 
@@ -185,7 +192,7 @@ function normalizeConfig(cfg) {
   return {
     ...cfg,
     striverTopicOrder: uniqueList(cfg.striverTopicOrder),
-    customTopicOrder: uniqueList(cfg.customTopicOrder),
+    customTopicOrder: currentCustomOrder(cfg.customTopicOrder),
     startDay: Number.isInteger(startDay) && startDay >= 1 && startDay <= MAX_DAY_NUMBER ? startDay : 1,
     zeroProblemDays: cleanDayNumbers(cfg.zeroProblemDays),
     oneProblemDays: cleanDayNumbers(cfg.oneProblemDays)
@@ -294,10 +301,11 @@ async function loadDataFromBackendOrLocal() {
   moveRetiredProgress();
 }
 
-// A tick on an old "... - Variation 214" repeat counts for the real question
+// A tick on an old "... - Variation 214" repeat counts for the real question.
+// Ticks on questions that are no longer in My Sheet are ignored.
 function moveRetiredProgress() {
-  if (typeof striverRetiredIds === 'undefined') return;
   completedSetStriver = new Set([...completedSetStriver].map(id => striverRetiredIds[id] || id));
+  completedSetCustom = new Set([...completedSetCustom].filter(id => !customRemovedIds.has(id)));
 }
 
 function loadFromLocalStorage() {
